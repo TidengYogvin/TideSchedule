@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">潮汐</string>
+    <string name="hint_username">学号</string>
+    <string name="hint_password">密码</string>
+    <string name="hint_captcha">验证码</string>
+    <string name="btn_login">登录</string>
+    <string name="btn_refresh_captcha">点图片换一张</string>
+    <string name="tip_captcha_loading">正在取验证码…</string>
+    <string name="placeholder_schedule">登录后自动抓取课表</string>
+</resources>

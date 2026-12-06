@@ -1,0 +1,23 @@
+# Claude Code 项目本地权限配置，不进版本库
+.claude/settings.local.json
+
+# Android 本地 SDK 路径，不进版本库
+local.properties
+
+# Gradle / Android 构建产物
+.gradle/
+.gradle-*/
+.kotlin/
+build/
+app/build/
+.idea/
+*.iml
+
+# 本地设计 skill 缓存、签名和发布产物
+_skill/
+*.jks
+*.keystore
+dist/
+*.apk
+*.aab
+

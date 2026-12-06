@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 潮汐的配色：白底 + 淡蓝，跟 D老师 身上那套一个调子 -->
+    <color name="tide_white">#FFFFFFFF</color>
+    <color name="tide_bg">#FFF4F8FC</color>
+    <color name="tide_blue">#FF4A90D9</color>
+    <color name="tide_blue_deep">#FF2F6FB0</color>
+    <color name="tide_blue_soft">#FFE8F2FC</color>
+    <color name="tide_text">#FF1F2A37</color>
+    <color name="tide_text_sub">#FF6B7785</color>
+    <color name="ic_launcher_background">#FF2C8CE3</color>
+</resources>
