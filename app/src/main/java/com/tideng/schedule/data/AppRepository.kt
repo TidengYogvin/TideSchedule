@@ -20,11 +20,15 @@ class AppRepository(context: Context) {
     private val accountStore = AccountStore(context)
     private val cache = TimetableCache(context)
 
-    private var jar: CookieJar? = null
-    private var loginPage: AicClient.LoginPage? = null
-    private var timetablePage: TimetablePage? = null
-    private var currentAccountId: String = accountStore.currentAccountId()
-    private var cached: CachedSchedule? = cache.load(currentAccountId)
+    /** 切周 postback 依赖共享的 viewstate，手动切周和后台补缓存必须串行 */
+    private val timetableLock = Any()
+    private var sessionGeneration = 0
+
+    @Volatile private var jar: CookieJar? = null
+    @Volatile private var loginPage: AicClient.LoginPage? = null
+    @Volatile private var timetablePage: TimetablePage? = null
+    @Volatile private var currentAccountId: String = accountStore.currentAccountId()
+    @Volatile private var cached: CachedSchedule? = cache.load(currentAccountId)
 
     fun cachedSchedule(): CachedSchedule? = cached
 
@@ -50,32 +54,34 @@ class AppRepository(context: Context) {
         return page
     }
 
-    fun login(username: String, password: String, code: String): TimetablePage {
-        val page = loginPage ?: throw LoginException("验证码还没加载好，请点图片重试")
-        val result = client.login(page, username, password, code)
-        if (!result.ok) {
-            throw LoginException(result.message.ifBlank { "登录没成功，请检查学号、密码和验证码" })
+    fun login(username: String, password: String, code: String): TimetablePage =
+        synchronized(timetableLock) {
+            sessionGeneration++
+            val page = loginPage ?: throw LoginException("验证码还没加载好，请点图片重试")
+            val result = client.login(page, username, password, code)
+            if (!result.ok) {
+                throw LoginException(result.message.ifBlank { "登录没成功，请检查学号、密码和验证码" })
+            }
+
+            val newJar = page.jar
+            sessionStore.save(newJar)
+            jar = newJar
+            loginPage = null
+
+            val accountId = username.trim()
+            accountStore.rememberLogin(accountId)
+            currentAccountId = accountId
+            cached = cache.load(accountId)
+            timetablePage = null
+
+            val tp = client.fetchTimetablePage(newJar)
+            timetablePage = tp
+            mergeSchoolPage(tp.timetable)
+            tp
         }
 
-        val newJar = page.jar
-        sessionStore.save(newJar)
-        jar = newJar
-        loginPage = null
-
-        val accountId = username.trim()
-        accountStore.rememberLogin(accountId)
-        currentAccountId = accountId
-        cached = cache.load(accountId)
-        timetablePage = null
-
-        val tp = client.fetchTimetablePage(newJar)
-        timetablePage = tp
-        mergeSchoolPage(tp.timetable)
-        return tp
-    }
-
     /** 重新 GET 课表页，拿到学校当前周；刷新/启动时用 */
-    fun refreshSchoolWeek(): TimetablePage {
+    fun refreshSchoolWeek(): TimetablePage = synchronized(timetableLock) {
         val current = jar ?: sessionStore.load()
             ?: throw AicClient.SessionExpiredException("登录已过期，请重新登录")
         try {
@@ -83,7 +89,7 @@ class AppRepository(context: Context) {
             jar = current
             timetablePage = tp
             mergeSchoolPage(tp.timetable)
-            return tp
+            tp
         } catch (e: AicClient.SessionExpiredException) {
             clearSession()
             throw e
@@ -91,27 +97,79 @@ class AppRepository(context: Context) {
     }
 
     /** 切周：用上一页的 viewstate 回发；成功后必须换成新页面的状态 */
-    fun switchWeek(week: String): TimetablePage {
-        val current = jar ?: sessionStore.load()
-            ?: throw AicClient.SessionExpiredException("登录已过期，请重新登录")
+    fun switchWeek(week: String): TimetablePage = synchronized(timetableLock) {
         try {
-            val page = timetablePage ?: client.fetchTimetablePage(current).also {
-                timetablePage = it
-                mergeSchoolPage(it.timetable)
-            }
-            val tp = client.switchWeek(current, page, week)
-            jar = current
-            timetablePage = tp
-            mergeWeekPage(tp.timetable)
-            return tp
+            switchWeekLocked(week)
         } catch (e: AicClient.SessionExpiredException) {
             clearSession()
             throw e
         }
     }
 
+    private fun switchWeekLocked(week: String): TimetablePage {
+        val current = jar ?: sessionStore.load()
+            ?: throw AicClient.SessionExpiredException("登录已过期，请重新登录")
+        val page = timetablePage ?: client.fetchTimetablePage(current).also {
+            timetablePage = it
+            mergeSchoolPage(it.timetable)
+        }
+        val tp = client.switchWeek(current, page, week)
+        jar = current
+        timetablePage = tp
+        mergeWeekPage(tp.timetable)
+        return tp
+    }
+
+    /**
+     * 静默补齐整个学期：当前周 → 前一周 → 后一周 → 之后所有周 → 之前所有周。
+     * 已缓存的周跳过；每次只发一个请求，并与手动切周互斥。
+     * 完成后切回学校当前周，避免学校会话停在第 1 周影响下次默认周。
+     */
+    fun prefetchSemester(
+        accountId: String,
+        currentWeek: String,
+        shouldContinue: () -> Boolean
+    ) {
+        if (currentWeek.isBlank()) return
+
+        val generation = synchronized(timetableLock) { sessionGeneration }
+        val order = synchronized(timetableLock) {
+            val options = timetablePage?.timetable?.weekOptions
+                ?.takeIf { it.isNotEmpty() }
+                ?: cached?.weekOptions.orEmpty()
+            prefetchWeekOrder(currentWeek, options.map { it.value })
+        }
+
+        var fetchedAny = false
+        try {
+            for (week in order) {
+                if (!shouldContinue()) return
+                var fetched = false
+                synchronized(timetableLock) {
+                    if (generation != sessionGeneration || currentAccountId != accountId) return
+                    if (cached?.weeks?.containsKey(week) == true) return@synchronized
+                    switchWeek(week)
+                    fetched = true
+                }
+                if (fetched) {
+                    fetchedAny = true
+                    Thread.sleep(PREFETCH_INTERVAL_MS)
+                }
+            }
+        } finally {
+            if (fetchedAny && shouldContinue()) {
+                synchronized(timetableLock) {
+                    if (generation == sessionGeneration && currentAccountId == accountId) {
+                        runCatching { switchWeek(currentWeek) }
+                    }
+                }
+            }
+        }
+    }
+
     /** 只清当前账号的本地课表，不动登录状态 */
-    fun clearCache() {
+    fun clearCache() = synchronized(timetableLock) {
+        sessionGeneration++
         cache.clear(currentAccountId)
         cached = null
     }
@@ -120,7 +178,8 @@ class AppRepository(context: Context) {
      * 退出当前会话，但保留已保存账号和各自课表缓存。
      * 下次选中同一账号登录时可以直接看到上次的课表。
      */
-    fun logout() {
+    fun logout() = synchronized(timetableLock) {
+        sessionGeneration++
         clearSession()
         timetablePage = null
         cached = null
@@ -129,7 +188,8 @@ class AppRepository(context: Context) {
     }
 
     /** 移除账号时连它的本地课表一起清掉，不碰其他账号 */
-    fun removeAccount(studentId: String) {
+    fun removeAccount(studentId: String) = synchronized(timetableLock) {
+        if (currentAccountId == studentId) sessionGeneration++
         accountStore.remove(studentId)
         cache.clear(studentId)
         if (currentAccountId == studentId) {
@@ -186,5 +246,9 @@ class AppRepository(context: Context) {
         } catch (_: Exception) {
             // 缓存写失败不影响这次切周
         }
+    }
+
+    private companion object {
+        const val PREFETCH_INTERVAL_MS = 200L
     }
 }

@@ -485,16 +485,16 @@ private fun fullDateText(date: LocalDate): String {
     return "${date.format(chineseDateFormatter)} $weekday"
 }
 
-private data class PeriodGroup(
+private data class TimeSection(
     val label: String,
     val subtitle: String,
     val rowCount: Int
 )
 
-private val periodGroups = listOf(
-    PeriodGroup("上午", "1-4节", 2),
-    PeriodGroup("下午", "5-8节", 2),
-    PeriodGroup("晚上", "9-10节", 1)
+private val timeSections = listOf(
+    TimeSection("上午", "1-4节", 2),
+    TimeSection("下午", "5-8节", 2),
+    TimeSection("晚上", "9-10节", 1)
 )
 
 private fun courseRowRange(course: Course): IntRange {
@@ -574,12 +574,12 @@ private fun TimetableGrid(
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
                     )
                 }
-                periodGroups.forEach { group ->
+                timeSections.forEach { section ->
                     GroupLabel(
-                        label = group.label,
-                        subtitle = group.subtitle,
+                        label = section.label,
+                        subtitle = section.subtitle,
                         width = timeRailWidth,
-                        height = periodRowHeight * group.rowCount,
+                        height = periodRowHeight * section.rowCount,
                         compactRail = sevenColumns
                     )
                 }
@@ -899,15 +899,28 @@ private fun CourseBlock(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                    } else if (!compact && !course.room.isNullOrBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = splitRoomForBlock(course.room),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onPrimaryContainer.copy(alpha = 0.72f),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    } else if (!course.room.isNullOrBlank()) {
+                        Spacer(Modifier.height(if (compact) 1.dp else 2.dp))
+                        if (compact) {
+                            Text(
+                                text = compactRoomText(course.room),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    lineHeight = 11.sp
+                                ),
+                                color = colors.onPrimaryContainer.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = splitRoomForBlock(course.room),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onPrimaryContainer.copy(alpha = 0.72f),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -919,6 +932,19 @@ private fun shortRoomText(room: String?): String? {
     val raw = room?.trim().orEmpty()
     if (raw.isEmpty()) return null
     return Regex("""\d{4}室""").find(raw)?.value
+}
+
+/**
+ * 双列视图的单格课程块只有一行教室空间：
+ * 教室号和备注优先，楼栋放最后，保证窄列里也能看到教室号。
+ */
+private fun compactRoomText(room: String?): String {
+    val raw = room?.trim().orEmpty()
+    if (raw.isEmpty()) return ""
+    val match = Regex("""[A-Za-z]?\d{2,4}室""").find(raw) ?: return raw
+    val building = raw.substring(0, match.range.first).trimEnd()
+    val roomAndNote = raw.substring(match.range.first).trim()
+    return if (building.isBlank()) roomAndNote else "$roomAndNote · $building"
 }
 
 private fun splitRoomForBlock(room: String): String {

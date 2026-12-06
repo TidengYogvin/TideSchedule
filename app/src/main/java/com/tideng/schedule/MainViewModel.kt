@@ -16,7 +16,9 @@ import com.tideng.schedule.data.SettingsStore
 import com.tideng.schedule.data.ThemeMode
 import com.tideng.schedule.data.UpdateChecker
 import com.tideng.schedule.data.UpdateResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -70,6 +73,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repo = AppRepository(application)
     private val settingsStore = SettingsStore(application)
     private val updateChecker = UpdateChecker()
+    private var prefetchJob: Job? = null
 
     private val _settings = MutableStateFlow(settingsStore.load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -156,6 +160,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun login(username: String, password: String, captcha: String) {
         if (_state.value.loginLoading) return
+        cancelPrefetch()
         val user = username.trim()
         val code = captcha.trim()
         if (user.isEmpty() || password.isEmpty() || code.isEmpty()) {
@@ -181,6 +186,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
                 _messages.tryEmit("课表已更新")
+                startPrefetch()
             }.onFailure { e ->
                 logFailure(e)
                 _state.update { it.copy(loginLoading = false, loginError = friendly(e)) }
@@ -226,6 +232,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showLogin() {
+        cancelPrefetch()
         _state.update {
             it.copy(screen = Screen.Login, loginError = null, settingsOpen = false)
         }
@@ -241,6 +248,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearCache() {
+        cancelPrefetch()
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.clearCache() }
             _messages.tryEmit("缓存已清除")
@@ -270,6 +278,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun removeAccount(studentId: String) {
         viewModelScope.launch {
             val wasCurrent = _state.value.currentAccountId == studentId
+            if (wasCurrent) cancelPrefetch()
             withContext(Dispatchers.IO) { repo.removeAccount(studentId) }
             if (wasCurrent) {
                 _state.value = UiState(
@@ -301,6 +310,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun endSession(message: String) {
+        cancelPrefetch()
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.logout() }
             _state.value = UiState(
@@ -381,6 +391,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             result.onSuccess { page ->
                 applyPage(page, resetSchoolWeek = true)
                 _state.update { it.copy(screen = Screen.Timetable, isFromCache = false) }
+                startPrefetch()
             }.onFailure { e ->
                 logFailure(e)
                 val msg = friendly(e)
@@ -434,6 +445,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 savedAt = System.currentTimeMillis()
             )
         }
+    }
+
+    private fun startPrefetch() {
+        prefetchJob?.cancel()
+        val accountId = repo.currentAccountId()
+        val currentWeek = _state.value.schoolWeek
+        if (currentWeek.isBlank()) return
+        prefetchJob = viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repo.prefetchSemester(accountId, currentWeek) { isActive }
+            }.onFailure { e ->
+                if (e !is CancellationException) {
+                    Log.w("Tide", "学期课表后台缓存中断", e)
+                }
+            }
+        }
+    }
+
+    private fun cancelPrefetch() {
+        prefetchJob?.cancel()
+        prefetchJob = null
     }
 
     private fun friendly(e: Throwable): String {

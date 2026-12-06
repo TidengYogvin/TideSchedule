@@ -1,13 +1,18 @@
 package com.tideng.schedule.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 private val TideLightColors = lightColorScheme(
     primary = TideBlueDeep,
@@ -81,7 +86,7 @@ fun TideTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) TideDarkColors else TideLightColors,
+        colorScheme = animatedColorScheme(darkTheme),
         typography = TideTypography,
         shapes = TideShapes
     ) {
@@ -89,4 +94,65 @@ fun TideTheme(
             content()
         }
     }
+}
+
+/**
+ * 深浅色切换时逐帧插值颜色，而不是整棵界面硬切或交叉淡化。
+ * 这样既保留当前页面的本地状态，也不会在过渡中间露出窗口底色。
+ */
+@Composable
+private fun animatedColorScheme(darkTheme: Boolean): ColorScheme {
+    val fraction by animateFloatAsState(
+        targetValue = if (darkTheme) 1f else 0f,
+        animationSpec = tween(durationMillis = 360),
+        label = "theme-color-fraction"
+    )
+    if (fraction <= 0f) return TideLightColors
+    if (fraction >= 1f) return TideDarkColors
+
+    val light = TideLightColors
+    val dark = TideDarkColors
+    val target = if (darkTheme) dark else light
+    return target.copy(
+        primary = lerp(light.primary, dark.primary, fraction),
+        onPrimary = lerp(light.onPrimary, dark.onPrimary, fraction),
+        primaryContainer = lerp(light.primaryContainer, dark.primaryContainer, fraction),
+        onPrimaryContainer = lerp(light.onPrimaryContainer, dark.onPrimaryContainer, fraction),
+        inversePrimary = lerp(light.inversePrimary, dark.inversePrimary, fraction),
+        secondary = lerp(light.secondary, dark.secondary, fraction),
+        onSecondary = lerp(light.onSecondary, dark.onSecondary, fraction),
+        secondaryContainer = lerp(light.secondaryContainer, dark.secondaryContainer, fraction),
+        onSecondaryContainer = lerp(light.onSecondaryContainer, dark.onSecondaryContainer, fraction),
+        background = lerp(light.background, dark.background, fraction),
+        onBackground = lerp(light.onBackground, dark.onBackground, fraction),
+        surface = lerp(light.surface, dark.surface, fraction),
+        onSurface = lerp(light.onSurface, dark.onSurface, fraction),
+        surfaceVariant = lerp(light.surfaceVariant, dark.surfaceVariant, fraction),
+        onSurfaceVariant = lerp(light.onSurfaceVariant, dark.onSurfaceVariant, fraction),
+        surfaceTint = lerp(light.surfaceTint, dark.surfaceTint, fraction),
+        inverseSurface = lerp(light.inverseSurface, dark.inverseSurface, fraction),
+        inverseOnSurface = lerp(light.inverseOnSurface, dark.inverseOnSurface, fraction),
+        error = lerp(light.error, dark.error, fraction),
+        onError = lerp(light.onError, dark.onError, fraction),
+        errorContainer = lerp(light.errorContainer, dark.errorContainer, fraction),
+        onErrorContainer = lerp(light.onErrorContainer, dark.onErrorContainer, fraction),
+        outline = lerp(light.outline, dark.outline, fraction),
+        outlineVariant = lerp(light.outlineVariant, dark.outlineVariant, fraction),
+        scrim = lerp(light.scrim, dark.scrim, fraction),
+        surfaceBright = lerp(light.surfaceBright, dark.surfaceBright, fraction),
+        surfaceDim = lerp(light.surfaceDim, dark.surfaceDim, fraction),
+        surfaceContainer = lerp(light.surfaceContainer, dark.surfaceContainer, fraction),
+        surfaceContainerHigh = lerp(light.surfaceContainerHigh, dark.surfaceContainerHigh, fraction),
+        surfaceContainerHighest = lerp(
+            light.surfaceContainerHighest,
+            dark.surfaceContainerHighest,
+            fraction
+        ),
+        surfaceContainerLow = lerp(light.surfaceContainerLow, dark.surfaceContainerLow, fraction),
+        surfaceContainerLowest = lerp(
+            light.surfaceContainerLowest,
+            dark.surfaceContainerLowest,
+            fraction
+        )
+    )
 }

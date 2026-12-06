@@ -245,11 +245,3 @@ internal fun openUrl(context: Context, url: String) {
             Toast.makeText(context, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
         }
 }
-
-internal fun sendEmail(context: Context, uri: Uri) {
-    val intent = Intent(Intent.ACTION_SENDTO, uri)
-    runCatching { context.startActivity(intent) }
-        .onFailure {
-            Toast.makeText(context, "没有可用的邮件应用", Toast.LENGTH_SHORT).show()
-        }
-}

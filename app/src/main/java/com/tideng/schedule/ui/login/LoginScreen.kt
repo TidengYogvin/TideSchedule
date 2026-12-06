@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
@@ -169,6 +170,8 @@ fun LoginScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onBackground.copy(alpha = 0.68f)
                 )
+                Spacer(Modifier.height(16.dp))
+                AicServerNotice()
                 Spacer(Modifier.height(20.dp))
 
                 GlassSurface(
@@ -451,6 +454,43 @@ fun LoginScreen(
                 color = colors.onBackground.copy(alpha = 0.68f),
                 textAlign = TextAlign.Center
             )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AicServerNotice() {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = colors.primary.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.20f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = colors.primary
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "登录前请确认学校 AIC 服务器已开启",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "首次登录必须连上 AIC 服务器。如果验证码加载不出来或登录失败，可能是服务器已关闭，请等学校开启后再试。登录成功、课表缓存到本机后，之后查看课表不需要 AIC 在线。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
             }
         }
     }
