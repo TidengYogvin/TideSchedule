@@ -6,7 +6,13 @@ enum class ThemeMode {
     SYSTEM
 }
 
+enum class ColumnMode {
+    TWO,
+    SEVEN
+}
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val liquidGlass: Boolean = true
+    val liquidGlass: Boolean = true,
+    val columnMode: ColumnMode = ColumnMode.TWO
 )

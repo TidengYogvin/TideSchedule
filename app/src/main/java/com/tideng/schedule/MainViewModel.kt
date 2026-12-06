@@ -9,6 +9,7 @@ import com.tideng.schedule.core.TimetablePage
 import com.tideng.schedule.core.model.Timetable
 import com.tideng.schedule.data.AppRepository
 import com.tideng.schedule.data.AppSettings
+import com.tideng.schedule.data.ColumnMode
 import com.tideng.schedule.data.LoginException
 import com.tideng.schedule.data.SavedAccount
 import com.tideng.schedule.data.SettingsStore
@@ -321,6 +322,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settingsStore.save(_settings.value)
     }
 
+    fun setColumnMode(mode: ColumnMode) {
+        _settings.update { it.copy(columnMode = mode) }
+        settingsStore.save(_settings.value)
+    }
+
     private fun switchWeekRemote(week: String) {
         viewModelScope.launch {
             _state.update { it.copy(scheduleLoading = true, scheduleError = null) }
@@ -338,7 +344,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             screen = Screen.Login,
                             scheduleLoading = false,
                             loginError = msg,
-                            sessionExpired = true
+                            sessionExpired = true,
+                            settingsOpen = false
                         )
                     }
                     refreshCaptcha()
@@ -383,7 +390,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             screen = Screen.Login,
                             scheduleLoading = false,
                             loginError = msg,
-                            sessionExpired = true
+                            sessionExpired = true,
+                            settingsOpen = false
                         )
                     }
                     refreshCaptcha()

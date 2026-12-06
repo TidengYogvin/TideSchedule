@@ -13,9 +13,14 @@ class SettingsStore(context: Context) {
             "dark" -> ThemeMode.DARK
             else -> ThemeMode.SYSTEM
         }
+        val columns = when (prefs.getString(KEY_COLUMNS, "two")) {
+            "seven" -> ColumnMode.SEVEN
+            else -> ColumnMode.TWO
+        }
         return AppSettings(
             themeMode = mode,
-            liquidGlass = prefs.getBoolean(KEY_GLASS, true)
+            liquidGlass = prefs.getBoolean(KEY_GLASS, true),
+            columnMode = columns
         )
     }
 
@@ -30,11 +35,19 @@ class SettingsStore(context: Context) {
                 }
             )
             .putBoolean(KEY_GLASS, settings.liquidGlass)
+            .putString(
+                KEY_COLUMNS,
+                when (settings.columnMode) {
+                    ColumnMode.TWO -> "two"
+                    ColumnMode.SEVEN -> "seven"
+                }
+            )
             .apply()
     }
 
     private companion object {
         const val KEY_THEME = "theme_mode"
         const val KEY_GLASS = "liquid_glass"
+        const val KEY_COLUMNS = "column_mode"
     }
 }

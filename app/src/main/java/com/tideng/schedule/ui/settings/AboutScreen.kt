@@ -107,6 +107,25 @@ internal fun AboutScreen(
 
         Spacer(Modifier.height(16.dp))
 
+        SectionTitle("平台")
+        SettingsCard {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "当前版本仅提供 Android 端。",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Windows 版会在后续上线，iOS 暂时无法上线。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
         Button(
             onClick = onCheckUpdate,
             modifier = Modifier

@@ -1,8 +1,6 @@
 package com.tideng.schedule.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Schedule
@@ -31,7 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -52,6 +49,8 @@ import com.tideng.schedule.data.SavedAccount
 import com.tideng.schedule.data.ThemeMode
 import com.tideng.schedule.data.maskStudentId
 import com.tideng.schedule.ui.components.GlassSurface
+import com.tideng.schedule.ui.components.PillSegmentedControl
+import com.tideng.schedule.ui.components.SegmentOption
 
 private enum class SettingsPage {
     MAIN,
@@ -83,6 +82,7 @@ fun SettingsScreen(
     var confirmSwitchAccount by remember { mutableStateOf(false) }
     var showSchedule by remember { mutableStateOf(false) }
     var showAlias by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
 
     BackHandler(enabled = page != SettingsPage.MAIN) {
@@ -106,6 +106,7 @@ fun SettingsScreen(
                 onRequestClearCache = { confirmClear = true },
                 onRequestEditAlias = { showAlias = true },
                 onOpenSchedule = { showSchedule = true },
+                onOpenFeedback = { showFeedback = true },
                 onCheckUpdate = {
                     showUpdateSheet = true
                     onCheckUpdate()
@@ -145,6 +146,10 @@ fun SettingsScreen(
 
     if (showSchedule) {
         SchoolScheduleSheet(onDismiss = { showSchedule = false })
+    }
+
+    if (showFeedback) {
+        FeedbackSheet(onDismiss = { showFeedback = false })
     }
 
     if (showAlias && currentAccountId.isNotBlank()) {
@@ -240,6 +245,7 @@ private fun SettingsMain(
     onRequestClearCache: () -> Unit,
     onRequestEditAlias: () -> Unit,
     onOpenSchedule: () -> Unit,
+    onOpenFeedback: () -> Unit,
     onCheckUpdate: () -> Unit
 ) {
     val current = accounts.firstOrNull { it.studentId == currentAccountId }
@@ -300,19 +306,19 @@ private fun SettingsMain(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        ThemeModeOption(
-                            mode = mode,
-                            selected = settings.themeMode == mode,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onThemeModeChange(mode) }
-                        )
-                    }
+                val themeOptions = remember {
+                    listOf(
+                        SegmentOption(ThemeMode.LIGHT, "浅色"),
+                        SegmentOption(ThemeMode.DARK, "深色"),
+                        SegmentOption(ThemeMode.SYSTEM, "跟随系统")
+                    )
                 }
+                PillSegmentedControl(
+                    options = themeOptions,
+                    selected = settings.themeMode,
+                    onSelect = onThemeModeChange,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "默认跟随系统",
@@ -378,6 +384,17 @@ private fun SettingsMain(
                 title = "清除课表缓存",
                 description = "只删除当前账号的本地课表",
                 onClick = onRequestClearCache
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+        SectionTitle("反馈")
+        SettingsCard {
+            SettingsItem(
+                icon = Icons.Outlined.Email,
+                title = "反馈与建议",
+                description = "Bug、建议、新功能都可以告诉我们",
+                onClick = onOpenFeedback
             )
         }
 
@@ -484,46 +501,3 @@ private fun CurrentAccountCard(
         }
     }
 }
-
-@Composable
-private fun ThemeModeOption(
-    mode: ThemeMode,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-        },
-        border = if (selected) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = mode.label,
-                style = MaterialTheme.typography.titleSmall,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        }
-    }
-}
-
-private val ThemeMode.label: String
-    get() = when (this) {
-        ThemeMode.LIGHT -> "浅色"
-        ThemeMode.DARK -> "深色"
-        ThemeMode.SYSTEM -> "跟随系统"
-    }
