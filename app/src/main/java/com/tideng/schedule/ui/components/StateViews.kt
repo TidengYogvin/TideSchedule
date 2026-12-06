@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,7 +47,10 @@ fun LoadingScreen(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        WaveMark(Modifier.size(width = 96.dp, height = 48.dp).alpha(alpha))
+        BrandMark(
+            modifier = Modifier.alpha(alpha),
+            size = 64.dp
+        )
         Spacer(Modifier.height(24.dp))
         Text(
             text = "正在准备课表…",
@@ -124,7 +126,7 @@ fun EmptyWeek(
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            WaveMark(Modifier.size(width = 96.dp, height = 48.dp))
+            BrandMark(size = 64.dp)
             Spacer(Modifier.height(16.dp))
             Text(
                 text = "这周没有课",

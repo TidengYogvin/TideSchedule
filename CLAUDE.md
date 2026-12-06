@@ -5,12 +5,18 @@
 
 ## 0. 当前状态
 
+- 当前版本 **1.1.0**（versionCode 11000），release 签名配置在 `local.properties` 的 `TIDE_*` 字段里，签名文件在仓库外。
 - `core/` 现有六个类：`Http`、`CookieJar`、`RsaUtil`、`AicClient`、`TimetableParser`、`TimetablePage`；模型 `Course`、`Timetable`。
 - `MainActivity.kt` 已替换 Java 占位界面，单 Activity + Compose；旧的 Java 界面和 `activity_main.xml` 已移出源码。
-- `app/build.gradle.kts` 已切到 Kotlin + Compose（AGP 9 内置 Kotlin 2.2.10，Compose BOM 2025.12.01），`viewBinding` 已移除。
-- 当前阶段：一期功能已实现并在 MuMu 真账号会话下实测：8 条课、14→13→回到 14 的切周、缓存重开、主题持久化、作息时间表；构建和单测通过。登录表单提交仍建议用户再走一遍。
-- 应用图标已接入：`design/app-icon.jpg` → mipmap + adaptive icon；旧矢量波浪已替换。
-- 前端支持浅色 / 深色 / 跟随系统（默认跟随系统）和液态玻璃（默认开启）；课表按 1-2 / 3-4 / 5-6 / 7-8 / 9-10 节次格排，白格和蓝色课块同高。
+- `app/build.gradle.kts` 已切到 Kotlin + Compose（AGP 9 内置 Kotlin 2.2.10，Compose BOM 2025.12.01），`viewBinding` 已移除，已开启 `buildConfig` 以读取版本号。
+- 当前阶段：1.1.0 已实现并在 MuMu 真账号会话下实测：8 条课、14→13→回到 14 的切周、缓存重开、主题持久化、作息时间表、检查更新底部面板、关于页；账号列表/备注/账号管理用测试数据验证了 UI；真实登录后的账号自动记录和软键盘遮挡仍需用户真机确认。解析器和更新检查单测通过。
+- 应用图标已接入：`design/app-icon.jpg` → mipmap + adaptive icon；登录页、加载态和关于页使用 `BrandMark`（`drawable-nodpi/app_icon_ui.png`），旧矢量波浪 `WaveMark` 已删除。
+- 前端支持浅色 / 深色 / 跟随系统（默认跟随系统）和液态玻璃（默认开启）；课表按 1-2 / 3-4 / 5-6 / 7-8 / 9-10 节次格排，白格和蓝色课块同高；今日列有浅色高亮。
+- 登录页验证码与输入框横排，键盘弹出时通过 `imePadding + bringIntoView` 把输入框滚进可视区。
+- 登录页品牌区是左侧玻璃圆徽标（小图标嵌在圆形玻璃里）+「潮汐」/学校说明 +「欢迎回来」，不再把大图标居中摆放。
+- 切换账号会先弹确认框，确认后才退出到登录页；不会点一下就直接退出。
+- 设置页新增当前账号卡片、切换账号、账号管理、检查更新和关于；检查更新会从底部弹出 `UpdateSheet`，提供 GitHub 下载和可复制的豆包提示词。
+- 所有 `AlertDialog` 使用品牌 `surface` 色；`Theme.kt` 已补齐 `surfaceContainer*`，避免 Material 默认的粉调弹窗。
 
 ## 1. 项目定位
 
@@ -37,7 +43,7 @@ TidengSchedule/
 ├── gradle/wrapper/...
 ├── gradlew / gradlew.bat
 ├── local.properties            # sdk.dir=D:\Android\Sdk，不进版本库
-├── design/app-icon.jpg          # 应用图标源图，下一版构建接 mipmap
+├── design/app-icon.jpg          # 应用图标源图，已生成 mipmap 和登录页 BrandMark
 ├── _skill/                     # 设计 skill 缓存，只读
 └── app/
     ├── build.gradle.kts
@@ -46,14 +52,16 @@ TidengSchedule/
         ├── AndroidManifest.xml
         ├── java/com/tideng/schedule/
         │   ├── MainActivity.kt          # 单 Activity，Compose
-        │   ├── MainViewModel.kt         # 登录 / 加载 / 课表 / 切周状态
-        │   ├── data/                    # 会话、按周缓存、设置、仓库
+        │   ├── MainViewModel.kt         # 登录 / 课表 / 切周 / 账号 / 更新状态
+        │   ├── data/                    # 会话、账号、按周缓存、设置、仓库、更新检查
+        │   │   ├── AccountStore.kt
         │   │   ├── AppRepository.kt
         │   │   ├── AppSettings.kt
         │   │   ├── SessionStore.kt
         │   │   ├── SettingsStore.kt
         │   │   ├── TimetableCache.kt
-        │   │   └── TimetableJson.kt
+        │   │   ├── TimetableJson.kt
+        │   │   └── UpdateChecker.kt
         │   ├── ui/                      # theme / components / login / timetable / settings
         │   └── core/                    # ★ 纯 Java，学校协议层
         │       ├── Http.java
@@ -67,7 +75,7 @@ TidengSchedule/
         │           └── Timetable.java
         └── res/
             ├── values/{colors,strings,themes}.xml
-            ├── drawable/ic_launcher_foreground.xml
+            ├── drawable-nodpi/{app_icon_ui.png,ic_launcher_foreground.png}
             └── mipmap-anydpi-v26/ic_launcher{,_round}.xml
 ```
 
@@ -78,10 +86,10 @@ app/src/main/java/com/tideng/schedule/
 ├── MainActivity.kt          # 单 Activity，setContent { TideTheme { ... } }
 ├── ui/
 │   ├── theme/               # Color / Type / Shape / Theme
-│   ├── components/          # WaveMark / GlassSurface / LiquidBackground / 状态组件
-│   ├── login/               # 登录页 + 验证码
+│   ├── components/          # BrandMark / GlassSurface / LiquidBackground / 状态组件
+│   ├── login/               # 登录页 + 账号快捷选择 + 验证码
 │   ├── timetable/           # 课表网格 + 周次切换 + 课程详情
-│   └── settings/            # 外观 / 清缓存 / 退出登录
+│   └── settings/            # 外观 / 账号 / 更新面板 / 关于 / 清缓存 / 退出登录
 ├── data/                    # 会话、缓存、设置（SharedPreferences + 内部文件）
 └── core/                    # 纯 Java，不许 import android.*
 ```
@@ -335,7 +343,14 @@ app/src/main/java/com/tideng/schedule/
 - 不引第三方网络库、加密库、JSON 库、ORM。
 - 注释用中文，解释「为什么」，不解释「是什么」。不要写多段式注释。
 - 出错信息要能让用户看懂：「取不到验证码」而不是 `IOException`；技术细节留在日志 / 异常 cause 里。
-- 密码、学号不落盘明文；会话 cookie 可以存 `SharedPreferences`，但要能一键清掉。
+- 密码永远不落盘；学号只保存在本机账号列表（`AccountStore`），用于登录页快捷选择和备注，界面上必须打码；会话 cookie 可以存 `SharedPreferences`，但要能一键清掉。
+- 账号列表只存学号、备注、最后登录时间；不存密码。课表缓存按账号隔离，文件名用学号 SHA-256 前缀。
+- 登录页验证码输入框必须和验证码图片横排，并保留 `imePadding` + `bringIntoView`；不要删掉键盘适配，否则真机输入验证码会被键盘挡住。
+- 登录页品牌区用玻璃圆徽标 + 左对齐文字，不要把应用图标做成居中的大图；图标要小、嵌在玻璃圆里，和背景有融合。
+- 所有 `AlertDialog` 必须显式 `containerColor = MaterialTheme.colorScheme.surface`，并保持 `Theme.kt` 里的 `surfaceContainer*` 是品牌蓝白色；不要退回 Material 默认的粉调容器。
+- 检查更新只走 GitHub Releases API，失败时必须给「豆包提示词」兜底；提示词里只放仓库地址和下载要求，不带学号、密码、课表。
+- 更新入口统一打开 `UpdateSheet`（`ModalBottomSheet`），不要改回 `AlertDialog`；GitHub 下载和复制提示词两条路都要保留。
+- 切换账号、退出登录保留已保存账号和课表缓存；清除课表缓存只清当前账号。
 - 每次改完 `core/` 层，跑一遍编译和解析器自测（见第 8 节）。
 - `core/` 下现有的六个类可以看、可以改结构，但 4.2 里的四个地址和 4.3 里的七个字段名不许动。
 - 旧的 Java `MainActivity` 和 `activity_main.xml` 已删除；只维护 `MainActivity.kt`，不要再引入第二套 View UI。
@@ -405,9 +420,10 @@ app/src/main/java/com/tideng/schedule/
 
 ### 7.3 界面与动效
 
-- **登录页**：品牌区只放「潮汐」和一句说明；表单标签在输入框上方，不用 placeholder 代替标签；验证码图可点刷新，旁边有中文提示；主按钮全宽；错误就地显示，保留已填学号，失败后自动换验证码。
+- **登录页**：品牌区改成左侧玻璃圆徽标（真实图标缩小嵌在圆形玻璃里）+「潮汐」/学校说明，下面是「欢迎回来」和一句亲和说明，不要再放居中大图标；有已保存账号时，表单顶部显示「常用账号」横排卡片（备注 + 打码学号），点一下自动填学号，密码仍需手输；验证码图片与输入框横排；键盘弹出时用 `imePadding` + `bringIntoView` 把验证码框滚进可视区；错误就地显示，保留已填学号，失败后自动换验证码。
 - **课表页**：按节次格排，不按学校 4 个大行硬套。左侧三组：上午（1-4）、下午（5-8）、晚上（9-10）。内部是 1-2、3-4、5-6、7-8、9-10 五个 80dp 节次格；课程块按 `时段` 的起止跨对应格子：1-2 / 3-4 / 9-10 占一格，1-4 / 5-8 占两格；白色空格和蓝色课块必须同高，不要出现大格子包小课块。3-4 属于上午组，9-10 属于晚上组；不要再出现第二个「下午」标签。紧凑块只显示课名 + 节次，点开详情看教室 / 老师。顶部显示周次 / 学期，周次可切换；进入时默认停在学校的当前周，不是设备日历周；当前周次不是学校当前周时给「回到本周」；周次选择器用底部弹层或下拉，不要把十几个周次挤成一排 pill。
-- **设置页**：外观区提供浅色 / 深色 / 跟随系统（默认跟随系统）和液态玻璃开关（默认开启）；玻璃开关立即生效并持久化。学校区提供「作息时间表」，点开是 14 行上课 / 课间操 / 归寝 / 坐班时间。清缓存、退出登录仍要确认。
+- **设置页**：顶部是当前账号卡片（备注、打码学号、编辑备注）；账号区提供切换账号、账号管理和退出登录，切换账号先弹确认，确认后才退出到登录页；账号管理可修改备注、移除账号及对应缓存。外观区提供浅色 / 深色 / 跟随系统（默认跟随系统）和液态玻璃开关（默认开启）；玻璃开关立即生效并持久化。学校区提供「作息时间表」，点开是 14 行上课 / 课间操 / 归寝 / 坐班时间。数据区只清当前账号的课表缓存。关于区提供检查更新和关于潮汐。清缓存、退出登录仍要确认。
+- **更新面板**：点「检查更新」从底部弹出 `UpdateSheet`。上半部分显示检查状态和 GitHub 下载按钮；下半部分是方式二「让豆包帮忙」，用深色等宽代码块展示提示词，右上角复制按钮，复制后显示「已复制」。提示词只包含仓库地址和下载最新正式版的要求，文案正式；周围说明保持亲和，不使用开发者式的生硬语气。
 - **液态玻璃**：用 `GlassSurface`（半透明蓝调渐变 + 顶缘高光 + 蓝色边缘 + 柔和阴影 + 9 秒移动流光）和 `LiquidBackground`（低饱和蓝 / 青流动光晕）；只用在卡片 / 顶部 / 弹层，不要给课表网格大面积加模糊。关闭时回退实色，保证可读性和旧设备性能。
 - **加载 / 空 / 错误**：三态都要设计。缓存存在时先显示缓存，不要白屏等网络。
 - **动效**：页面进入用轻微 fade + slide；按压缩放 0.97；不要弹跳式过度动画；不要为了动而动。
@@ -418,7 +434,7 @@ app/src/main/java/com/tideng/schedule/
 
 - 界面语言全中文。
 - App 名字「潮汐」；界面里不要出现 `TidengSchedule` 字样。
-- 应用图标已接入：源图 `design/app-icon.jpg`（蓝色潮汐波浪 + 月亮 + 课表色块，1280×1306）。已生成 `mipmap-mdpi~xxxhdpi/ic_launcher.png`、`drawable-nodpi/ic_launcher_foreground.png` 和 adaptive icon，替换旧的矢量波浪。源图保留，后续改图标从它重新生成。
+- 应用图标已接入：源图 `design/app-icon.jpg`（蓝色潮汐波浪 + 月亮 + 课表色块，1280×1306）。已生成 `mipmap-mdpi~xxxhdpi/ic_launcher.png`、`drawable-nodpi/ic_launcher_foreground.png` 和 adaptive icon，替换旧的矢量波浪。登录页、加载态和关于页用 `BrandMark` 读取 `drawable-nodpi/app_icon_ui.png`；源图保留，后续改图标从它重新生成。不要改回旧的矢量波浪。
 - 不写空话（「解锁你的潜力」「一站式智慧校园」之类）；按钮文案直接说动作：「登录」「刷新课表」「清除缓存」「退出登录」。
 - 不用 emoji。
 
@@ -450,7 +466,7 @@ app/src/main/java/com/tideng/schedule/
 ./gradlew testDebugUnitTest
 ```
 
-已有 `TimetableParserTest`（3 个用例：第 14 周 8 条课、postback body、`form.submit()` 分支）。改解析器必须跑 `./gradlew testDebugUnitTest`；测试样本不要包含学号、姓名等个人信息。
+已有 `TimetableParserTest`（3 个用例：第 14 周 8 条课、postback body、`form.submit()` 分支）和 `UpdateCheckerTest`（3 个用例：版本比较、学号打码）。改解析器或更新检查必须跑 `./gradlew testDebugUnitTest`；测试样本不要包含学号、姓名等个人信息。
 
 ### 8.3 验证顺序（每次交付都按这个顺序）
 
@@ -463,8 +479,13 @@ app/src/main/java/com/tideng/schedule/
 7. 设置页切浅色 / 深色 / 跟随系统，界面和系统栏图标跟着变；杀进程重开设置还在。
 8. 液态玻璃开 / 关时，卡片和背景在玻璃 / 实色间切换；关闭后文字仍然清晰。
 9. 设置 → 学校 → 作息时间表，能看到完整 14 行时间表（含课间操、归寝、坐班时间）。
+10. 登录页顶部是真实应用图标；有保存账号时能看到「常用账号」横排卡片，点一下自动填学号，密码仍需手输。
+11. 验证码图片和输入框横排；真机点验证码输入框，键盘弹出后输入框仍可见（MuMu 的搜狗输入法窗口可能高度为 0，模拟器截不到软键盘状态，必须再用真机确认）。
+12. 设置 → 检查更新，底部弹出更新面板；GitHub 按钮能打开发布页；提示词右上角复制后显示「已复制」，复制内容含仓库地址。
+13. 设置 → 账号管理，可以修改备注、移除账号；点「切换账号」先弹出确认框，确认后才回到登录页，已保存账号和课表缓存仍在。
+14. 账号备注和切换账号的 AlertDialog 是蓝白品牌 surface，不出现 Material 默认的粉红色调。
 
-第 1 步由 Agent 跑；第 2 步有模拟器就先自测；第 3–4 步必须用户拿真账号验证。每完成一个模块（网络层 / 解析层 / 登录页 / 课表页），先告诉用户「要验证什么」，等用户跑完再往下做。
+第 1 步由 Agent 跑；第 2 步有模拟器就先自测；第 3–5 步必须用户拿真账号验证；第 10–13 步涉及账号和更新，至少要在模拟器里走一遍 UI。每完成一个模块（网络层 / 解析层 / 登录页 / 课表页），先告诉用户「要验证什么」，等用户跑完再往下做。
 
 ### 8.4 已知构建问题
 
@@ -480,14 +501,18 @@ app/src/main/java/com/tideng/schedule/
 ### 做
 
 - 登录（验证码手填）。
+- 本地账号缓存：登录成功后记住学号，登录页可直接选择账号；支持备注、账号管理和切换账号；密码不保存。
+- 课表缓存按账号隔离，切换账号不串课表。
 - 抓课表并本地缓存；进入默认显示学校当前周。
 - 周次切换：可切到学校 `ddl_周数` 里的其他周，按周缓存。
 - 课表按 1-2 / 3-4 / 5-6 / 7-8 / 9-10 节次格绘制；1-2 / 3-4 / 9-10 占一格，1-4 / 5-8 跨两格；3-4 在上午组，9-10 在晚上组。
 - 设置页可查看学校作息时间表（上课、课间操、归寝、坐班时间）。
-- 设置页能清缓存、退出登录。
+- 设置页能清当前账号缓存、切换账号、退出登录。
+- 检查更新底部面板：GitHub 下载 + 豆包提示词复制兜底。
+- 关于页：版本、GitHub 链接、隐私说明。
 - 浅色 / 深色 / 跟随系统主题，默认跟随系统。
 - 液态玻璃开关，默认开启，可关闭。
-- 几处要好看：登录页、课表页、空态、加载态。
+- 几处要好看：登录页、课表页、设置页、更新面板、空态、加载态。
 
 ### 不做（二期再说）
 

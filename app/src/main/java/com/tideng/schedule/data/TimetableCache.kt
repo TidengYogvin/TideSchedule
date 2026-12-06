@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 data class CachedSchedule(
     val schoolWeek: String,
@@ -16,15 +17,15 @@ data class CachedSchedule(
 )
 
 /**
- * 按周缓存，写到应用内部文件；不引入 Room。
- * 文件写坏了就当没有缓存，不要让整个 App 打不开。
+ * 按账号 + 周次缓存，写到应用内部文件；不引入 Room。
+ * 文件名用学号哈希，避免在文件列表里暴露学号。
  */
 class TimetableCache(context: Context) {
 
-    private val file = File(context.applicationContext.filesDir, FILE_NAME)
-    private val tmpFile = File(file.parentFile, "$FILE_NAME.tmp")
+    private val dir = context.applicationContext.filesDir
 
-    fun load(): CachedSchedule? {
+    fun load(accountId: String?): CachedSchedule? {
+        val file = fileFor(accountId)
         if (!file.exists()) return null
         return try {
             val root = JSONObject(file.readText(StandardCharsets.UTF_8))
@@ -55,7 +56,9 @@ class TimetableCache(context: Context) {
         }
     }
 
-    fun save(schedule: CachedSchedule) {
+    fun save(accountId: String?, schedule: CachedSchedule) {
+        val file = fileFor(accountId)
+        val tmpFile = File(file.parentFile, "${file.name}.tmp")
         val root = JSONObject().apply {
             put("version", 1)
             put("savedAt", schedule.savedAt)
@@ -83,9 +86,20 @@ class TimetableCache(context: Context) {
         }
     }
 
-    fun clear() {
+    fun clear(accountId: String?) {
+        val file = fileFor(accountId)
         file.delete()
-        tmpFile.delete()
+        File(file.parentFile, "${file.name}.tmp").delete()
+    }
+
+    private fun fileFor(accountId: String?): File {
+        if (accountId.isNullOrBlank()) return File(dir, LEGACY_FILE_NAME)
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(accountId.toByteArray(StandardCharsets.UTF_8))
+        val suffix = digest.take(8).joinToString("") {
+            "%02x".format(it.toInt() and 0xff)
+        }
+        return File(dir, "timetable_cache_$suffix.json")
     }
 
     private fun optionsFromJson(arr: JSONArray?): List<Timetable.Option> {
@@ -99,6 +113,6 @@ class TimetableCache(context: Context) {
     }
 
     private companion object {
-        const val FILE_NAME = "timetable_cache.json"
+        const val LEGACY_FILE_NAME = "timetable_cache.json"
     }
 }

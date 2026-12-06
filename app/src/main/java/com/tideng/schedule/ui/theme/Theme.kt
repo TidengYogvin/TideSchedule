@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 private val TideLightColors = lightColorScheme(
     primary = TideBlueDeep,
@@ -23,6 +24,14 @@ private val TideLightColors = lightColorScheme(
     onSurface = TideText,
     surfaceVariant = TideBlueSoft,
     onSurfaceVariant = TideTextSub,
+    surfaceTint = TideBlue,
+    surfaceBright = TideWhite,
+    surfaceDim = Color(0xFFDCE8F4),
+    surfaceContainerLowest = TideWhite,
+    surfaceContainerLow = Color(0xFFF8FBFF),
+    surfaceContainer = Color(0xFFF2F7FD),
+    surfaceContainerHigh = Color(0xFFECF4FC),
+    surfaceContainerHighest = Color(0xFFE6F0FA),
     outline = TideDivider,
     outlineVariant = TideDivider,
     error = TideError,
@@ -46,6 +55,14 @@ private val TideDarkColors = darkColorScheme(
     onSurface = TideDarkText,
     surfaceVariant = TideDarkSurfaceVariant,
     onSurfaceVariant = TideDarkTextSub,
+    surfaceTint = TideDarkPrimary,
+    surfaceBright = Color(0xFF2A3B4A),
+    surfaceDim = Color(0xFF0B141D),
+    surfaceContainerLowest = Color(0xFF071018),
+    surfaceContainerLow = Color(0xFF0F1B26),
+    surfaceContainer = TideDarkSurface,
+    surfaceContainerHigh = Color(0xFF1A2A38),
+    surfaceContainerHighest = Color(0xFF213342),
     outline = TideDarkOutline,
     outlineVariant = TideDarkOutline.copy(alpha = 0.7f),
     error = TideDarkError,

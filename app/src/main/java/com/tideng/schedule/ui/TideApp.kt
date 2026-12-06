@@ -27,6 +27,7 @@ import com.tideng.schedule.ui.timetable.TimetableScreen
 fun TideApp(viewModel: MainViewModel = viewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
@@ -61,14 +62,25 @@ fun TideApp(viewModel: MainViewModel = viewModel()) {
 
                     state.settingsOpen -> SettingsScreen(
                         settings = settings,
+                        accounts = state.savedAccounts,
+                        currentAccountId = state.currentAccountId,
+                        updateState = updateState,
                         onBack = viewModel::closeSettings,
                         onThemeModeChange = viewModel::setThemeMode,
                         onLiquidGlassChange = viewModel::setLiquidGlass,
                         onClearCache = viewModel::clearCache,
+                        onSwitchAccount = {
+                            viewModel.closeSettings()
+                            viewModel.switchAccount()
+                        },
                         onLogout = {
                             viewModel.closeSettings()
                             viewModel.logout()
-                        }
+                        },
+                        onUpdateAlias = viewModel::updateAlias,
+                        onRemoveAccount = viewModel::removeAccount,
+                        onCheckUpdate = viewModel::checkForUpdates,
+                        onDismissUpdate = viewModel::dismissUpdateResult
                     )
 
                     state.screen == Screen.Loading -> LoadingScreen()

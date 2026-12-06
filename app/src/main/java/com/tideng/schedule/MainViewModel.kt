@@ -10,8 +10,11 @@ import com.tideng.schedule.core.model.Timetable
 import com.tideng.schedule.data.AppRepository
 import com.tideng.schedule.data.AppSettings
 import com.tideng.schedule.data.LoginException
+import com.tideng.schedule.data.SavedAccount
 import com.tideng.schedule.data.SettingsStore
 import com.tideng.schedule.data.ThemeMode
+import com.tideng.schedule.data.UpdateChecker
+import com.tideng.schedule.data.UpdateResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,19 +54,30 @@ data class UiState(
     val sessionExpired: Boolean = false,
     val isFromCache: Boolean = false,
     val savedAt: Long = 0L,
-    val settingsOpen: Boolean = false
+    val settingsOpen: Boolean = false,
+    val savedAccounts: List<SavedAccount> = emptyList(),
+    val currentAccountId: String = ""
+)
+
+data class UpdateState(
+    val checking: Boolean = false,
+    val result: UpdateResult? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = AppRepository(application)
     private val settingsStore = SettingsStore(application)
+    private val updateChecker = UpdateChecker()
 
     private val _settings = MutableStateFlow(settingsStore.load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    private val _updateState = MutableStateFlow(UpdateState())
+    val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -74,7 +88,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun bootstrap() {
         val cached = repo.cachedSchedule()
-        if (cached != null) {
+        val hasSession = repo.hasSession()
+        val accountId = repo.currentAccountId()
+        val accounts = repo.savedAccounts()
+
+        if (cached != null && (hasSession || accountId.isNotBlank())) {
             val week = cached.schoolWeek.ifBlank { cached.weeks.keys.firstOrNull() ?: "" }
             val tt = cached.weeks[week] ?: cached.weeks.values.firstOrNull()
             _state.value = UiState(
@@ -85,18 +103,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 schoolWeek = cached.schoolWeek.ifBlank { week },
                 term = cached.term.ifBlank { tt?.term ?: "" },
                 isFromCache = true,
-                savedAt = cached.savedAt
+                savedAt = cached.savedAt,
+                savedAccounts = accounts,
+                currentAccountId = accountId
             )
-            if (repo.hasSession()) {
+            if (hasSession) {
                 refreshSchoolWeek()
             } else {
                 _state.update { it.copy(sessionExpired = true) }
             }
-        } else if (repo.hasSession()) {
-            _state.value = UiState(screen = Screen.Loading, scheduleLoading = true)
+        } else if (hasSession) {
+            _state.value = UiState(
+                screen = Screen.Loading,
+                scheduleLoading = true,
+                savedAccounts = accounts,
+                currentAccountId = accountId
+            )
             refreshSchoolWeek()
         } else {
-            _state.value = UiState(screen = Screen.Login)
+            _state.value = UiState(
+                screen = Screen.Login,
+                savedAccounts = accounts,
+                currentAccountId = ""
+            )
             refreshCaptcha()
         }
     }
@@ -145,7 +174,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         screen = Screen.Timetable,
                         loginLoading = false,
                         loginError = null,
-                        sessionExpired = false
+                        sessionExpired = false,
+                        savedAccounts = repo.savedAccounts(),
+                        currentAccountId = repo.currentAccountId()
                     )
                 }
                 _messages.tryEmit("课表已更新")
@@ -215,11 +246,67 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun switchAccount() {
+        endSession("已退出当前账号，请选择要登录的账号")
+    }
+
     fun logout() {
+        endSession("已退出登录")
+    }
+
+    fun updateAlias(studentId: String, alias: String) {
+        if (studentId.isBlank()) {
+            _messages.tryEmit("当前账号信息还没记录，重新登录后可以添加备注")
+            return
+        }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.updateAlias(studentId, alias) }
+            _state.update { it.copy(savedAccounts = repo.savedAccounts()) }
+            _messages.tryEmit(if (alias.isBlank()) "备注已清除" else "备注已保存")
+        }
+    }
+
+    fun removeAccount(studentId: String) {
+        viewModelScope.launch {
+            val wasCurrent = _state.value.currentAccountId == studentId
+            withContext(Dispatchers.IO) { repo.removeAccount(studentId) }
+            if (wasCurrent) {
+                _state.value = UiState(
+                    screen = Screen.Login,
+                    savedAccounts = repo.savedAccounts()
+                )
+                _messages.tryEmit("已移除账号")
+                refreshCaptcha()
+            } else {
+                _state.update { it.copy(savedAccounts = repo.savedAccounts()) }
+                _messages.tryEmit("已移除账号")
+            }
+        }
+    }
+
+    fun checkForUpdates() {
+        if (_updateState.value.checking) return
+        viewModelScope.launch {
+            _updateState.value = UpdateState(checking = true)
+            val result = withContext(Dispatchers.IO) {
+                updateChecker.check(BuildConfig.VERSION_NAME)
+            }
+            _updateState.value = UpdateState(result = result)
+        }
+    }
+
+    fun dismissUpdateResult() {
+        _updateState.update { it.copy(result = null) }
+    }
+
+    private fun endSession(message: String) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.logout() }
-            _state.value = UiState(screen = Screen.Login)
-            _messages.tryEmit("已退出登录")
+            _state.value = UiState(
+                screen = Screen.Login,
+                savedAccounts = repo.savedAccounts()
+            )
+            _messages.tryEmit(message)
             refreshCaptcha()
         }
     }

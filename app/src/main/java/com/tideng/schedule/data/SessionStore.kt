@@ -5,7 +5,8 @@ import com.tideng.schedule.core.CookieJar
 import org.json.JSONObject
 
 /**
- * 只持久化会话 cookie；学号、密码永远不落盘。
+ * 只持久化会话 cookie；密码永远不落盘。
+ * 学号由 AccountStore 单独保存，用于登录页选择和备注。
  * 退出登录时 clear()，清掉 ASP.NET_SessionId。
  */
 class SessionStore(context: Context) {

@@ -10,19 +10,21 @@ import java.io.IOException
 class LoginException(message: String) : IOException(message)
 
 /**
- * 把 core 的同步网络调用、会话持久化、按周缓存串起来。
- * 所有方法都在 IO 线程调用；这里不碰 UI。
+ * 把 core 的同步网络调用、会话持久化、账号和按周缓存串起来。
+ * 所有网络方法都在 IO 线程调用；这里不碰 UI。
  */
 class AppRepository(context: Context) {
 
     private val client = AicClient()
     private val sessionStore = SessionStore(context)
+    private val accountStore = AccountStore(context)
     private val cache = TimetableCache(context)
 
     private var jar: CookieJar? = null
     private var loginPage: AicClient.LoginPage? = null
     private var timetablePage: TimetablePage? = null
-    private var cached: CachedSchedule? = cache.load()
+    private var currentAccountId: String = accountStore.currentAccountId()
+    private var cached: CachedSchedule? = cache.load(currentAccountId)
 
     fun cachedSchedule(): CachedSchedule? = cached
 
@@ -31,6 +33,14 @@ class AppRepository(context: Context) {
     fun hasSession(): Boolean {
         if (jar == null) jar = sessionStore.load()
         return jar != null
+    }
+
+    fun currentAccountId(): String = currentAccountId
+
+    fun savedAccounts(): List<SavedAccount> = accountStore.accounts()
+
+    fun updateAlias(studentId: String, alias: String) {
+        accountStore.updateAlias(studentId, alias)
     }
 
     /** 每次换验证码都必须换一个新的 CookieJar，否则图不会变 */
@@ -51,6 +61,12 @@ class AppRepository(context: Context) {
         sessionStore.save(newJar)
         jar = newJar
         loginPage = null
+
+        val accountId = username.trim()
+        accountStore.rememberLogin(accountId)
+        currentAccountId = accountId
+        cached = cache.load(accountId)
+        timetablePage = null
 
         val tp = client.fetchTimetablePage(newJar)
         timetablePage = tp
@@ -94,16 +110,34 @@ class AppRepository(context: Context) {
         }
     }
 
-    /** 只删本地课表文件；当前会话内存里的数据留着，界面不会突然空白 */
+    /** 只清当前账号的本地课表，不动登录状态 */
     fun clearCache() {
-        cache.clear()
+        cache.clear(currentAccountId)
+        cached = null
     }
 
+    /**
+     * 退出当前会话，但保留已保存账号和各自课表缓存。
+     * 下次选中同一账号登录时可以直接看到上次的课表。
+     */
     fun logout() {
         clearSession()
         timetablePage = null
         cached = null
-        cache.clear()
+        currentAccountId = ""
+        accountStore.setCurrentAccountId(null)
+    }
+
+    /** 移除账号时连它的本地课表一起清掉，不碰其他账号 */
+    fun removeAccount(studentId: String) {
+        accountStore.remove(studentId)
+        cache.clear(studentId)
+        if (currentAccountId == studentId) {
+            clearSession()
+            timetablePage = null
+            cached = null
+            currentAccountId = ""
+        }
     }
 
     private fun clearSession() {
@@ -127,7 +161,7 @@ class AppRepository(context: Context) {
         )
         val snapshot = cached ?: return
         try {
-            cache.save(snapshot)
+            cache.save(currentAccountId, snapshot)
         } catch (_: Exception) {
             // 缓存写失败不影响这次登录/刷新
         }
@@ -148,7 +182,7 @@ class AppRepository(context: Context) {
         )
         val snapshot = cached ?: return
         try {
-            cache.save(snapshot)
+            cache.save(currentAccountId, snapshot)
         } catch (_: Exception) {
             // 缓存写失败不影响这次切周
         }

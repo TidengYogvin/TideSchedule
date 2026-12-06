@@ -21,3 +21,8 @@ dist/
 *.apk
 *.aab
 
+# 本地验证截图和临时备份，可能包含真实课表或会话
+ui-*.png
+window.xml
+.backup-appdata/
+
