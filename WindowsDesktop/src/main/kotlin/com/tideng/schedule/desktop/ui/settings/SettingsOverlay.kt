@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,7 +69,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -338,7 +342,11 @@ fun SettingsOverlay(
                             }
 
                             Spacer(Modifier.height(16.dp))
-                            SettingsSection(title = "学校") {
+                            SettingsSection(
+                                title = "学校",
+                                shape = CircleShape,
+                                capsuleShadow = true
+                            ) {
                                 SettingsNavRow(
                                     icon = Icons.Outlined.Schedule,
                                     title = "作息时间表",
@@ -392,7 +400,11 @@ fun SettingsOverlay(
                             }
 
                             Spacer(Modifier.height(16.dp))
-                            SettingsSection(title = "反馈") {
+                            SettingsSection(
+                                title = "反馈",
+                                shape = CircleShape,
+                                capsuleShadow = true
+                            ) {
                                 SettingsNavRow(
                                     icon = Icons.Outlined.Email,
                                     title = "反馈与建议",
@@ -402,7 +414,11 @@ fun SettingsOverlay(
                             }
 
                             Spacer(Modifier.height(16.dp))
-                            SettingsSection(title = "关于") {
+                            SettingsSection(
+                                title = "关于",
+                                shape = CircleShape,
+                                capsuleShadow = true
+                            ) {
                                 SettingsNavRow(
                                     icon = Icons.Outlined.Info,
                                     title = "关于潮汐",
@@ -1204,6 +1220,8 @@ private fun PromptBlock(
 @Composable
 private fun SettingsSection(
     title: String,
+    shape: Shape = MaterialTheme.shapes.medium,
+    capsuleShadow: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1213,12 +1231,35 @@ private fun SettingsSection(
         color = colors.onSurfaceVariant
     )
     Spacer(Modifier.height(8.dp))
-    GlassInset(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            content()
+    if (capsuleShadow) {
+        Box {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(start = 26.dp, end = 26.dp, top = 6.dp, bottom = 2.dp)
+                    .offset(y = 7.dp)
+                    .background(colors.primary.copy(alpha = 0.12f), CircleShape)
+                    .blur(16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+            )
+            GlassInset(
+                modifier = Modifier.fillMaxWidth(),
+                shape = shape
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    content()
+                }
+            }
+        }
+    } else {
+        GlassInset(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                content()
+            }
         }
     }
 }
