@@ -48,6 +48,7 @@ fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.medium,
     enabled: Boolean = LocalLiquidGlass.current,
+    shadow: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     if (!enabled) {
@@ -56,7 +57,7 @@ fun GlassSurface(
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 2.dp
+            shadowElevation = if (shadow) 2.dp else 0.dp
         ) {
             Box { content() }
         }
@@ -99,11 +100,17 @@ fun GlassSurface(
                     }
                 }
             }
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = colors.primary.copy(alpha = 0.22f + 0.08f * hover),
-                spotColor = colors.primary.copy(alpha = 0.24f + 0.10f * hover)
+            .then(
+                if (shadow) {
+                    Modifier.shadow(
+                        elevation = elevation,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.22f + 0.08f * hover),
+                        spotColor = colors.primary.copy(alpha = 0.24f + 0.10f * hover)
+                    )
+                } else {
+                    Modifier
+                }
             )
             .clip(shape)
             .background(
@@ -263,8 +270,8 @@ fun GlassSurface(
 }
 
 /**
- * 设置页里用的轻量玻璃内层：不抢阴影，但保留半透明、顶缘高光和流光，
- * 这样设置卡片本身透出背景，内部区块也不会变成一块块实色。
+ * 设置页里用的玻璃内层：外层玻璃负责透出背景，内层保持接近实色的磨砂核心，
+ * 避免把浅色半透明层叠在浅色半透明层上，导致背景的方块透出来像脏阴影。
  */
 @Composable
 fun GlassInset(
@@ -294,15 +301,15 @@ fun GlassInset(
                 Brush.verticalGradient(
                     colors = if (dark) {
                         listOf(
-                            Color.White.copy(alpha = 0.065f),
-                            colors.surface.copy(alpha = 0.24f),
-                            colors.primary.copy(alpha = 0.075f)
+                            Color(0xFF1D3142).copy(alpha = 0.97f),
+                            Color(0xFF172936).copy(alpha = 0.96f),
+                            Color(0xFF12222E).copy(alpha = 0.95f)
                         )
                     } else {
                         listOf(
-                            Color.White.copy(alpha = 0.30f),
-                            colors.surface.copy(alpha = 0.34f),
-                            colors.primary.copy(alpha = 0.055f)
+                            Color(0xFFFBFDFF).copy(alpha = 0.97f),
+                            Color(0xFFF5FAFF).copy(alpha = 0.96f),
+                            Color(0xFFEDF6FF).copy(alpha = 0.94f)
                         )
                     }
                 )
@@ -331,7 +338,7 @@ fun GlassInset(
                         brush = Brush.linearGradient(
                             colors = listOf(
                                 Color.Transparent,
-                                Color.White.copy(alpha = if (dark) 0.055f else 0.13f),
+                                Color.White.copy(alpha = if (dark) 0.035f else 0.07f),
                                 Color.Transparent
                             ),
                             start = Offset(x, 0f),

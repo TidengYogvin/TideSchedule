@@ -155,7 +155,8 @@ fun SettingsOverlay(
                 .widthIn(max = 640.dp)
                 .heightIn(max = maxHeight - 48.dp)
                 .padding(24.dp),
-            shape = MaterialTheme.shapes.large
+            shape = MaterialTheme.shapes.large,
+            shadow = false
         ) {
             Box(
                 modifier = Modifier
