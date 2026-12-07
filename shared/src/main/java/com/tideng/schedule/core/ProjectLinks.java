@@ -23,8 +23,8 @@ public final class ProjectLinks {
     public static final String JINSHUJU_WECHAT_URL = "https://jsj.top/f/aVnsGz";
 
     public static final String WINDOWS_VERSION = "1.1.2";
-    /** 发布时把 Windows 安装包重命名成这个文件名，Android 的下载按钮和豆包提示词都依赖它。 */
-    public static final String WINDOWS_ASSET_NAME = "Windows_X86_X64_1.1.2.exe";
+    /** 发布时把 Windows 安装包重命名成这个文件名，Android 的下载按钮和豆包提示词都依赖它。仅支持 64 位 Windows。 */
+    public static final String WINDOWS_ASSET_NAME = "Windows_X64_1.1.2.exe";
     public static final String WINDOWS_DOWNLOAD_URL =
             RELEASES_URL + "/download/" + WINDOWS_ASSET_NAME;
 
@@ -43,8 +43,8 @@ public final class ProjectLinks {
 
             项目仓库：https://github.com/tidengsijiunian/TideSchedule
 
-            请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Windows 安装包 Windows_X86_X64_1.1.2.exe，并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个安装包。
+            请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Windows 安装包 Windows_X64_1.1.2.exe，并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个安装包。
 
-            下载时请确认文件名是 Windows_X86_X64_1.1.2.exe，不需要修改或重新编译项目。谢谢。
+            下载时请确认文件名是 Windows_X64_1.1.2.exe，不需要修改或重新编译项目。谢谢。
             """.trim();
 }

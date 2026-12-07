@@ -55,12 +55,14 @@ cd TideSchedule/WindowsDesktop
 
 ## 版本策略
 
-两个平台使用独立版本号。Windows `1.1.0` 是桌面端首个正式版；Android 继续 `1.2.x`。不强行和 Android 同号，避免让用户误以为功能已经一致。
+两个平台使用独立版本号。Windows 从 `1.1.0` 起独立演进（当前 `1.1.2`）；Android 继续 `1.2.x`（当前 `1.2.5`）。不强行和 Android 同号，避免让用户误以为功能已经一致。
 
 ## 下载
 
 - Android APK：[GitHub Releases](https://github.com/tidengsijiunian/TideSchedule/releases/latest)
-- Windows 安装包：[Windows_X86_X64_1.1.2.exe](https://github.com/tidengsijiunian/TideSchedule/releases/latest/download/Windows_X86_X64_1.1.2.exe)
+- Windows 安装包：[Windows_X64_1.1.2.exe](https://github.com/tidengsijiunian/TideSchedule/releases/latest/download/Windows_X64_1.1.2.exe)
+
+> Windows 安装包仅支持 **64 位 Windows（x86_64）**，不支持 32 位系统；Windows ARM64 设备可通过系统 x64 模拟运行。
 
 ## 免责声明
 

@@ -31,7 +31,7 @@ data class UpdateState(
 
 /**
  * Windows 端检查 GitHub Releases，只认 Windows 安装包资源：
- * 只认 Windows 安装包资源：Windows_X86_X64_<version>.exe。
+ * 只认 Windows 安装包资源：Windows_X64_<version>.exe。
  * Android 和 Windows 版本号独立，所以不能直接拿 release tag 当 Windows 版本。
  */
 class WindowsUpdateChecker {
@@ -119,7 +119,7 @@ class WindowsUpdateChecker {
     companion object {
         private const val API_URL =
             "https://api.github.com/repos/tidengsijiunian/TideSchedule/releases/latest"
-        private const val ASSET_PREFIX = "Windows_X86_X64_"
+        private const val ASSET_PREFIX = "Windows_X64_"
         private const val ASSET_SUFFIX = ".exe"
     }
 }
