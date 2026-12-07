@@ -19,6 +19,8 @@ public final class ProjectLinks {
     public static final String FEEDBACK_EMAIL = "tideschedule@163.com";
     public static final String QQ_MAIL_URL = "https://mail.qq.com/";
     public static final String JINSHUJU_FORM_URL = "https://tmhltxtq.jsjform.com/f/aVnsGz";
+    /** 微信内打开的短链，与 JINSHUJU_FORM_URL 指向同一份问卷；浏览器回退仍用 JINSHUJU_FORM_URL。 */
+    public static final String JINSHUJU_WECHAT_URL = "https://jsj.top/f/aVnsGz";
     public static final String WECHAT_WEBVIEW_PREFIX = "weixin://dl/businessWebview/link?url=";
 
     public static final String WINDOWS_VERSION = "1.1.0";

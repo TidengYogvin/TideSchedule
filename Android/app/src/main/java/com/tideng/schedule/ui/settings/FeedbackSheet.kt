@@ -73,10 +73,18 @@ internal fun FeedbackSheet(onDismiss: () -> Unit) {
 
     val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
     val device = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}"
-    val formUrl = remember(version, device) {
+    val prefill = "潮汐 $version | $device"
+    val formUrl = remember(prefill) {
         Uri.parse(ProjectLinks.JINSHUJU_FORM_URL)
             .buildUpon()
-            .appendQueryParameter("x_field_1", "潮汐 $version | $device")
+            .appendQueryParameter("x_field_1", prefill)
+            .build()
+            .toString()
+    }
+    val weChatFormUrl = remember(prefill) {
+        Uri.parse(ProjectLinks.JINSHUJU_WECHAT_URL)
+            .buildUpon()
+            .appendQueryParameter("x_field_1", prefill)
             .build()
             .toString()
     }
@@ -165,7 +173,7 @@ internal fun FeedbackSheet(onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = {
-                    openJinshuju(context, formUrl)
+                    openJinshuju(context, weChatFormUrl, formUrl)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -330,17 +338,17 @@ private fun copyEmail(context: Context, message: String = "邮箱地址已复制
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private fun openJinshuju(context: Context, formUrl: String) {
+private fun openJinshuju(context: Context, weChatUrl: String, browserUrl: String) {
     val weChatIntent = Intent(
         Intent.ACTION_VIEW,
-        Uri.parse(ProjectLinks.WECHAT_WEBVIEW_PREFIX + URLEncoder.encode(formUrl, "UTF-8"))
+        Uri.parse(ProjectLinks.WECHAT_WEBVIEW_PREFIX + URLEncoder.encode(weChatUrl, "UTF-8"))
     )
     val handlers = context.packageManager.queryIntentActivities(weChatIntent, 0)
     val packages = handlers.map { it.activityInfo.packageName }.distinct()
 
     if (packages.isEmpty()) {
         Toast.makeText(context, "没找到微信，已用浏览器打开", Toast.LENGTH_SHORT).show()
-        openUrl(context, formUrl)
+        openUrl(context, browserUrl)
         return
     }
 
@@ -352,6 +360,6 @@ private fun openJinshuju(context: Context, formUrl: String) {
     runCatching { context.startActivity(launch) }
         .onFailure {
             Toast.makeText(context, "微信打开失败，已用浏览器打开", Toast.LENGTH_SHORT).show()
-            openUrl(context, formUrl)
+            openUrl(context, browserUrl)
         }
 }
