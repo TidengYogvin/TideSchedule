@@ -60,7 +60,7 @@ cd TideSchedule/WindowsDesktop
 ## 下载
 
 - Android APK：[GitHub Releases](https://github.com/tidengsijiunian/TideSchedule/releases/latest)
-- Windows 安装包：[Windows_X64_1.1.2.exe](https://github.com/tidengsijiunian/TideSchedule/releases/latest/download/Windows_X64_1.1.2.exe)
+- Windows 安装包：[GitHub Releases](https://github.com/tidengsijiunian/TideSchedule/releases/latest)（文件名以 `Windows_X64_` 开头）
 
 > Windows 安装包仅支持 **64 位 Windows（x86_64）**，不支持 32 位系统；Windows ARM64 设备可通过系统 x64 模拟运行。
 

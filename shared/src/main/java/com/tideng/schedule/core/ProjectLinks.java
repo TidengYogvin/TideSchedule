@@ -22,11 +22,9 @@ public final class ProjectLinks {
     /** 微信内打开的短链，与 JINSHUJU_FORM_URL 指向同一份问卷；浏览器回退仍用 JINSHUJU_FORM_URL。 */
     public static final String JINSHUJU_WECHAT_URL = "https://jsj.top/f/aVnsGz";
 
-    public static final String WINDOWS_VERSION = "1.1.2";
-    /** 发布时把 Windows 安装包重命名成这个文件名，Android 的下载按钮和豆包提示词都依赖它。仅支持 64 位 Windows。 */
-    public static final String WINDOWS_ASSET_NAME = "Windows_X64_1.1.2.exe";
-    public static final String WINDOWS_DOWNLOAD_URL =
-            RELEASES_URL + "/download/" + WINDOWS_ASSET_NAME;
+    /** Windows 安装包资产命名规则：Windows_X64_<版本>.exe；两端都按此前缀动态解析版本。 */
+    public static final String WINDOWS_ASSET_PREFIX = "Windows_X64_";
+    public static final String WINDOWS_ASSET_SUFFIX = ".exe";
 
     public static final String ANDROID_UPDATE_PROMPT = """
             你好，请帮我获取「潮汐 TideSchedule」项目的最新正式版本。
@@ -39,12 +37,12 @@ public final class ProjectLinks {
             """.trim();
 
     public static final String WINDOWS_UPDATE_PROMPT = """
-            你好，请帮我获取「潮汐 TideSchedule」Windows 桌面版 1.1.2 的安装包。
+            你好，请帮我获取「潮汐 TideSchedule」Windows 桌面版的最新正式版本安装包。
 
             项目仓库：https://github.com/tidengsijiunian/TideSchedule
 
-            请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Windows 安装包 Windows_X64_1.1.2.exe，并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个安装包。
+            请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Windows 安装包（文件名以 Windows_X64_ 开头、以 .exe 结尾），并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个最新版本。
 
-            下载时请确认文件名是 Windows_X64_1.1.2.exe，不需要修改或重新编译项目。谢谢。
+            下载时请确认是 Windows 平台的安装包且为最新正式版，不需要修改或重新编译项目。谢谢。
             """.trim();
 }

@@ -51,10 +51,12 @@ class WindowsUpdateChecker {
                 for (i in 0 until assets.length()) {
                     val asset = assets.optJSONObject(i) ?: continue
                     val name = asset.optString("name", "")
-                    if (!name.startsWith(ASSET_PREFIX) || !name.endsWith(ASSET_SUFFIX)) continue
+                    if (!name.startsWith(ProjectLinks.WINDOWS_ASSET_PREFIX) ||
+                        !name.endsWith(ProjectLinks.WINDOWS_ASSET_SUFFIX)
+                    ) continue
                     val version = name
-                        .removePrefix(ASSET_PREFIX)
-                        .removeSuffix(ASSET_SUFFIX)
+                        .removePrefix(ProjectLinks.WINDOWS_ASSET_PREFIX)
+                        .removeSuffix(ProjectLinks.WINDOWS_ASSET_SUFFIX)
                         .trim()
                     if (version.isBlank()) continue
                     if (bestVersion.isBlank() || isNewerVersion(version, bestVersion)) {
@@ -74,7 +76,7 @@ class WindowsUpdateChecker {
                         latestVersion = bestVersion,
                         tagName = tag,
                         releaseUrl = releaseUrl,
-                        downloadUrl = bestUrl.ifBlank { ProjectLinks.WINDOWS_DOWNLOAD_URL },
+                        downloadUrl = bestUrl.ifBlank { ProjectLinks.RELEASES_URL },
                         notes = notes
                     )
                 )
@@ -119,8 +121,6 @@ class WindowsUpdateChecker {
     companion object {
         private const val API_URL =
             "https://api.github.com/repos/tidengsijiunian/TideSchedule/releases/latest"
-        private const val ASSET_PREFIX = "Windows_X64_"
-        private const val ASSET_SUFFIX = ".exe"
     }
 }
 

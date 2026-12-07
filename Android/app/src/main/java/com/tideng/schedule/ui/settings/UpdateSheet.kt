@@ -61,6 +61,7 @@ import com.tideng.schedule.UpdateState
 import com.tideng.schedule.core.ProjectLinks
 import com.tideng.schedule.data.UpdateChecker
 import com.tideng.schedule.data.UpdateResult
+import com.tideng.schedule.data.WindowsRelease
 import com.tideng.schedule.ui.components.PillSegmentedControl
 import com.tideng.schedule.ui.components.SegmentOption
 import kotlinx.coroutines.delay
@@ -98,6 +99,11 @@ internal fun UpdateSheet(
     val result = state.result
     val releaseUrl = (result as? UpdateResult.Available)?.info?.releaseUrl
         ?: UpdateChecker.RELEASES_URL
+    val windowsRelease = when (val r = result) {
+        is UpdateResult.Available -> r.info.windows
+        is UpdateResult.UpToDate -> r.windows
+        else -> null
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -163,7 +169,7 @@ internal fun UpdateSheet(
 
             Spacer(Modifier.height(20.dp))
             if (windows) {
-                WindowsStatusCard()
+                WindowsStatusCard(windowsRelease)
             } else {
                 UpdateStatusCard(
                     state = state,
@@ -192,7 +198,12 @@ internal fun UpdateSheet(
                 onClick = {
                     openUrl(
                         context,
-                        if (windows) ProjectLinks.WINDOWS_DOWNLOAD_URL else releaseUrl
+                        if (windows) {
+                            windowsRelease?.downloadUrl?.ifBlank { ProjectLinks.RELEASES_URL }
+                                ?: ProjectLinks.RELEASES_URL
+                        } else {
+                            releaseUrl
+                        }
                     )
                 },
                 modifier = Modifier
@@ -213,7 +224,8 @@ internal fun UpdateSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (windows) {
-                        "下载 Windows ${ProjectLinks.WINDOWS_VERSION}"
+                        windowsRelease?.let { "下载 Windows ${it.version}" }
+                            ?: "前往 Releases 下载 Windows"
                     } else if (result is UpdateResult.Available) {
                         "去 GitHub 下载 ${result.info.latestVersion}"
                     } else {
@@ -224,7 +236,8 @@ internal fun UpdateSheet(
             if (windows) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "文件名：${ProjectLinks.WINDOWS_ASSET_NAME} · 下载后双击运行",
+                    text = windowsRelease?.let { "文件名：${it.assetName} · 下载后双击运行" }
+                        ?: "在 Releases 页面选择 Windows 安装包下载",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSurfaceVariant
                 )
@@ -251,7 +264,7 @@ internal fun UpdateSheet(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (windows) {
-                    "如果 GitHub 打不开，点右上角的复制按钮，把下面这段话发给豆包，它会按仓库地址和文件名帮你找 Windows 安装包。"
+                    "如果 GitHub 打不开，点右上角的复制按钮，把下面这段话发给豆包，它会按仓库地址帮你找最新的 Windows 安装包。"
                 } else {
                     "如果 GitHub 打不开，别着急。点右上角的复制按钮，把下面这段话发给豆包，它会按仓库地址帮你找最新版本。"
                 },
@@ -297,7 +310,7 @@ internal fun UpdateSheet(
 }
 
 @Composable
-private fun WindowsStatusCard() {
+private fun WindowsStatusCard(release: WindowsRelease?) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -327,7 +340,7 @@ private fun WindowsStatusCard() {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Windows 桌面版 ${ProjectLinks.WINDOWS_VERSION}",
+                    text = release?.let { "Windows 桌面版 ${it.version}" } ?: "Windows 桌面版",
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface
                 )

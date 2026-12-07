@@ -113,7 +113,7 @@ internal fun AboutScreen(
         SettingsCard {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Android ${BuildConfig.VERSION_NAME} · Windows ${ProjectLinks.WINDOWS_VERSION}",
+                    text = "Android ${BuildConfig.VERSION_NAME} · Windows 桌面版",
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurface
                 )
@@ -191,8 +191,8 @@ internal fun AboutScreen(
             SettingsItem(
                 icon = Icons.Outlined.DesktopWindows,
                 title = "Windows 安装包",
-                description = "Windows ${ProjectLinks.WINDOWS_VERSION} · 独立版本号",
-                onClick = { openUrl(context, ProjectLinks.WINDOWS_DOWNLOAD_URL) }
+                description = "独立版本号 · 仅支持 64 位 Windows",
+                onClick = { openUrl(context, ProjectLinks.RELEASES_URL) }
             )
         }
 

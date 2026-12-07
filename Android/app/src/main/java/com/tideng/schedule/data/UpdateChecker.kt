@@ -10,16 +10,23 @@ import java.net.UnknownHostException
 import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLException
 
+data class WindowsRelease(
+    val version: String,
+    val assetName: String,
+    val downloadUrl: String
+)
+
 data class UpdateInfo(
     val latestVersion: String,
     val tagName: String,
     val releaseUrl: String,
-    val notes: String
+    val notes: String,
+    val windows: WindowsRelease? = null
 )
 
 sealed interface UpdateResult {
     data class Available(val info: UpdateInfo) : UpdateResult
-    data object UpToDate : UpdateResult
+    data class UpToDate(val windows: WindowsRelease? = null) : UpdateResult
     data class Failed(val message: String) : UpdateResult
 }
 
@@ -34,10 +41,11 @@ class UpdateChecker {
             val json = requestLatest()
             val tag = json.optString("tag_name", "").trim()
             val latest = tag.removePrefix("v").removePrefix("V").trim()
+            val windows = parseWindowsRelease(json)
             if (latest.isBlank()) {
                 UpdateResult.Failed("没有读到新版本信息，请稍后再试")
             } else if (!isNewerVersion(latest, currentVersion)) {
-                UpdateResult.UpToDate
+                UpdateResult.UpToDate(windows = windows)
             } else {
                 UpdateResult.Available(
                     UpdateInfo(
@@ -45,13 +53,40 @@ class UpdateChecker {
                         tagName = tag,
                         releaseUrl = json.optString("html_url", RELEASES_URL)
                             .ifBlank { RELEASES_URL },
-                        notes = json.optString("body", "").trim()
+                        notes = json.optString("body", "").trim(),
+                        windows = windows
                     )
                 )
             }
         } catch (e: Exception) {
             UpdateResult.Failed(friendly(e))
         }
+    }
+
+    /** 从最新 Release 的资产里找 Windows_X64_<版本>.exe，版本与下载地址都动态解析。 */
+    private fun parseWindowsRelease(json: JSONObject): WindowsRelease? {
+        val assets = json.optJSONArray("assets") ?: return null
+        var best: WindowsRelease? = null
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val name = asset.optString("name", "")
+            if (!name.startsWith(ProjectLinks.WINDOWS_ASSET_PREFIX) ||
+                !name.endsWith(ProjectLinks.WINDOWS_ASSET_SUFFIX)
+            ) continue
+            val version = name
+                .removePrefix(ProjectLinks.WINDOWS_ASSET_PREFIX)
+                .removeSuffix(ProjectLinks.WINDOWS_ASSET_SUFFIX)
+                .trim()
+            if (version.isBlank()) continue
+            if (best == null || isNewerVersion(version, best.version)) {
+                best = WindowsRelease(
+                    version = version,
+                    assetName = name,
+                    downloadUrl = asset.optString("browser_download_url", "")
+                )
+            }
+        }
+        return best
     }
 
     private fun requestLatest(): JSONObject {
