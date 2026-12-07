@@ -144,9 +144,16 @@ fun SettingsOverlay(
     var confirmRemove by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     val settingsScroll = rememberScrollState()
+    var mainScroll by remember { mutableStateOf(0) }
 
     LaunchedEffect(page) {
-        settingsScroll.scrollTo(0)
+        if (page == SettingsPage.MAIN) {
+            // 返回设置主页时恢复离开前的位置，不要跳回顶部
+            settingsScroll.scrollTo(mainScroll)
+        } else {
+            mainScroll = settingsScroll.value
+            settingsScroll.scrollTo(0)
+        }
     }
 
     BoxWithConstraints(
@@ -577,7 +584,7 @@ private fun FeedbackPage() {
     )
 
     Spacer(Modifier.height(20.dp))
-    SettingsSection(title = "金数据问卷") {
+    SettingsSection(title = "金数据问卷", tintedCard = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "选类型 + 一句话",
@@ -646,7 +653,7 @@ private fun FeedbackPage() {
     }
 
     Spacer(Modifier.height(14.dp))
-    SettingsSection(title = "GitHub 与邮箱") {
+    SettingsSection(title = "GitHub 与邮箱", tintedCard = true) {
         OutlinedButton(
             onClick = {
                 if (DesktopActions.openUrl(issueUrl)) {
@@ -734,7 +741,7 @@ private fun FeedbackPage() {
     }
 
     Spacer(Modifier.height(14.dp))
-    SettingsSection(title = "反馈用词") {
+    SettingsSection(title = "反馈用词", tintedCard = true) {
         Text(
             text = "用下面这套叫法描述，定位会更快。",
             style = MaterialTheme.typography.bodySmall,
@@ -833,7 +840,7 @@ private fun AboutPage(
     }
 
     Spacer(Modifier.height(16.dp))
-    SettingsSection(title = "检查更新") {
+    SettingsSection(title = "检查更新", tintedCard = true) {
         UpdateStatusCard(updateState = updateState, onCheckUpdate = onCheckUpdate)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -890,7 +897,7 @@ private fun AboutPage(
     }
 
     Spacer(Modifier.height(16.dp))
-    SettingsSection(title = "让豆包帮忙") {
+    SettingsSection(title = "让豆包帮忙", tintedCard = true) {
         Text(
             text = "如果 GitHub 打不开，复制下面这段话发给豆包，它会按仓库地址和文件名帮你找 Windows 安装包。",
             style = MaterialTheme.typography.bodySmall,
@@ -941,7 +948,7 @@ private fun AboutPage(
     }
 
     Spacer(Modifier.height(16.dp))
-    SettingsSection(title = "隐私") {
+    SettingsSection(title = "隐私", tintedCard = true) {
         Text(
             text = "不保存密码。本机只保存学号、备注、登录会话和课表缓存；学号在界面上会打码显示。Windows 与 Android 的账号和课表不跨平台同步。",
             style = MaterialTheme.typography.bodySmall,
