@@ -55,7 +55,6 @@ import com.tideng.schedule.core.ProjectLinks
 import com.tideng.schedule.core.TimetableTerms
 import com.tideng.schedule.ui.components.PillSegmentedControl
 import com.tideng.schedule.ui.components.SegmentOption
-import java.net.URLEncoder
 
 private enum class FeedbackCategory(val label: String) {
     BUG("Bug"),
@@ -166,14 +165,14 @@ internal fun FeedbackSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "不用邮箱或 GitHub，微信里选个类型、写一句话就行；版本和机型会自动带上。",
+                text = "点按钮发到微信里，发给「文件传输助手」或好友，点开链接就能填；版本和机型会自动带上。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(10.dp))
             Button(
                 onClick = {
-                    openJinshuju(context, weChatFormUrl, formUrl)
+                    shareToWeChat(context, weChatFormUrl)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -338,28 +337,16 @@ private fun copyEmail(context: Context, message: String = "邮箱地址已复制
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-private fun openJinshuju(context: Context, weChatUrl: String, browserUrl: String) {
-    val weChatIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse(ProjectLinks.WECHAT_WEBVIEW_PREFIX + URLEncoder.encode(weChatUrl, "UTF-8"))
-    )
-    val handlers = context.packageManager.queryIntentActivities(weChatIntent, 0)
-    val packages = handlers.map { it.activityInfo.packageName }.distinct()
-
-    if (packages.isEmpty()) {
-        Toast.makeText(context, "没找到微信，已用浏览器打开", Toast.LENGTH_SHORT).show()
-        openUrl(context, browserUrl)
-        return
+private fun shareToWeChat(context: Context, formUrl: String) {
+    val share = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, formUrl)
     }
-
-    val launch = if (packages.size > 1) {
-        Intent.createChooser(weChatIntent, "选择微信")
-    } else {
-        weChatIntent
+    runCatching {
+        context.startActivity(Intent.createChooser(share, "发到微信打开"))
+    }.onFailure {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("潮汐反馈问卷", formUrl))
+        Toast.makeText(context, "无法唤起分享，链接已复制，可粘贴到微信", Toast.LENGTH_LONG).show()
     }
-    runCatching { context.startActivity(launch) }
-        .onFailure {
-            Toast.makeText(context, "微信打开失败，已用浏览器打开", Toast.LENGTH_SHORT).show()
-            openUrl(context, browserUrl)
-        }
 }

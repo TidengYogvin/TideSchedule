@@ -7,7 +7,7 @@
 
 - 版本 **1.1.0**，独立于 Android `1.2.2`。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表。
-- Windows 安装包通过 GitHub Releases 提供，发布文件名固定为 `TideSchedule-Windows-1.1.0.exe`。
+- Windows 安装包通过 GitHub Releases 提供，发布文件名固定为 `Windows_X86_X64_<version>.exe`（当前 `Windows_X86_X64_1.1.2.exe`）。
 - 还没有：安装包代码签名。
 - 桌面端**固定 7 列整周**，不提供 2 列切换；不要为了和 Android 对齐而重新加回 2 列。
 - Android 是主平台，Windows 是桌面端 / 薄客户端。
@@ -82,7 +82,7 @@ cd WindowsDesktop
 
 - 首次构建会下载 Compose Desktop 依赖，耗时取决于网络。
 - 打包：`./gradlew packageExe` 生成 EXE 安装包，`createDistributable` 生成 app image；MSI 需要 WiX，当前先不配置。
-- 发布资产：把 `build/compose/binaries/main/exe/TideSchedule-1.1.0.exe` 复制为 `TideSchedule-Windows-1.1.0.exe` 再上传，文件名必须和 `ProjectLinks.WINDOWS_ASSET_NAME` 一致。
+- 发布资产：把 `build/compose/binaries/main/exe/TideSchedule-1.1.2.exe` 复制为 `Windows_X86_X64_1.1.2.exe` 再上传，文件名必须和 `ProjectLinks.WINDOWS_ASSET_NAME` 一致。
 - 如果 Compose 自动下载 WiX 超时，把 WiX 3.11 解压到 `%USERPROFILE%\.gradle\wix311`，并加 `WIX_PATH` 与 `-Pcompose.desktop.application.downloadWix=false`；本机已按这种方式验证过 app image。
 - 提交前至少跑 `compileKotlin`；涉及 UI 时再本地 `run` 看窗口。
 - 不要 `git commit` / `git push`，除非用户明确要求。
@@ -91,6 +91,6 @@ cd WindowsDesktop
 ## 7. 版本与发布
 
 - Windows 安装包已能通过 `packageExe` 生成；正式发布前补代码签名、版本说明和卸载行为。
-- 发布时把 EXE 作为 GitHub Release 资产上传，Asset 名固定 `TideSchedule-Windows-1.1.0.exe`；Android 的更新页和 Windows 的检查更新都依赖这个文件名。
+- 发布时把 EXE 作为 GitHub Release 资产上传，Asset 名固定 `Windows_X86_X64_<version>.exe`；Android 的更新页和 Windows 的检查更新都依赖这个文件名。
 - `icons/app-icon.ico` 已从 `../design/app-icon.jpg` 生成，换图标时重新生成。
 - Token / API Key 一律放项目外的本地配置，不写进桌面源码。

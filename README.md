@@ -60,7 +60,7 @@ cd TideSchedule/WindowsDesktop
 ## 下载
 
 - Android APK：[GitHub Releases](https://github.com/tidengsijiunian/TideSchedule/releases/latest)
-- Windows 安装包：[TideSchedule-Windows-1.1.0.exe](https://github.com/tidengsijiunian/TideSchedule/releases/latest/download/TideSchedule-Windows-1.1.0.exe)
+- Windows 安装包：[Windows_X86_X64_1.1.2.exe](https://github.com/tidengsijiunian/TideSchedule/releases/latest/download/Windows_X86_X64_1.1.2.exe)
 
 ## 免责声明
 

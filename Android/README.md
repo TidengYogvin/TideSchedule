@@ -48,7 +48,7 @@
 在「设置 → 检查更新」里先选择平台：
 
 1. **Android**：网络顺畅时，直接前往 GitHub 下载最新 APK；打不开 GitHub 时复制豆包提示词，提示词里只有仓库地址，不带学号、密码或课表。
-2. **Windows**：下载 `TideSchedule-Windows-1.1.0.exe`，或在 GitHub 打不开时复制 Windows 专用豆包提示词。Windows 版与 Android 版使用独立版本号，账号和课表不跨平台同步。
+2. **Windows**：下载 `Windows_X86_X64_1.1.2.exe`，或在 GitHub 打不开时复制 Windows 专用豆包提示词。Windows 版与 Android 版使用独立版本号，账号和课表不跨平台同步。
 
 Windows 安装包和 Android APK 在同一个 GitHub Releases 发布页。
 

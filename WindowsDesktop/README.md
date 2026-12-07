@@ -10,7 +10,7 @@
 
 - 当前版本：**1.1.0**，与 Android 端 `1.2.2` 使用独立版本号。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表。
-- Windows 安装包通过 GitHub Releases 提供，发布文件名固定为 `TideSchedule-Windows-1.1.0.exe`。
+- Windows 安装包通过 GitHub Releases 提供，发布文件名固定为 `Windows_X86_X64_<version>.exe`（当前 `Windows_X86_X64_1.1.2.exe`）。
 - 尚未实现：安装包代码签名（当前是未签名 EXE）。
 - 桌面端固定 7 列整周，不提供 2 列切换；电脑屏幕足够大，整周视图更直接。
 - Android 是主平台；Windows 先做薄客户端，不追求逐项复刻 Android UI。
@@ -40,7 +40,7 @@ cd TideSchedule/WindowsDesktop
 ./gradlew createDistributable
 ```
 
-产物在 `build/compose/binaries/` 下。`packageExe` 生成 `build/compose/binaries/main/exe/TideSchedule-1.1.0.exe`；上传 GitHub Release 前复制并重命名为 `TideSchedule-Windows-1.1.0.exe`，与 `ProjectLinks.WINDOWS_ASSET_NAME` 保持一致。当前只配置 EXE；MSI 需要 WiX Toolset，等需要时再在 `build.gradle.kts` 里加 `TargetFormat.Msi`。正式发布前再补安装包签名和版本说明。Windows 图标在 `icons/app-icon.ico`，由共享的 `../design/app-icon.jpg` 生成；换图标时重新生成即可。
+产物在 `build/compose/binaries/` 下。`packageExe` 生成 `build/compose/binaries/main/exe/TideSchedule-1.1.2.exe`；上传 GitHub Release 前复制并重命名为 `Windows_X86_X64_1.1.2.exe`，与 `ProjectLinks.WINDOWS_ASSET_NAME` 保持一致。当前只配置 EXE；MSI 需要 WiX Toolset，等需要时再在 `build.gradle.kts` 里加 `TargetFormat.Msi`。正式发布前再补安装包签名和版本说明。Windows 图标在 `icons/app-icon.ico`，由共享的 `../design/app-icon.jpg` 生成；换图标时重新生成即可。
 
 如果 Compose 自动下载 WiX 超时，可以把 WiX 3.11 解压到 `%USERPROFILE%\.gradle\wix311`，然后本地构建：
 

@@ -1,6 +1,9 @@
 package com.tideng.schedule.desktop.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +32,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -69,11 +73,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -187,7 +193,7 @@ fun SettingsOverlay(
                     when (page) {
                         SettingsPage.MAIN -> {
                             Spacer(Modifier.height(2.dp))
-                            SettingsSection(title = "外观") {
+                            SettingsSection(title = "外观", tintedCard = true) {
                                 Text(
                                     text = "主题",
                                     style = MaterialTheme.typography.titleSmall,
@@ -232,7 +238,7 @@ fun SettingsOverlay(
                             }
 
                             Spacer(Modifier.height(16.dp))
-                            SettingsSection(title = "账号") {
+                            SettingsSection(title = "账号", tintedCard = true) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -356,7 +362,7 @@ fun SettingsOverlay(
                             }
 
                             Spacer(Modifier.height(16.dp))
-                            SettingsSection(title = "数据") {
+                            SettingsSection(title = "数据", tintedCard = true) {
                                 Text(
                                     text = "已缓存 ${state.cacheWeeks} 周课表。缓存目录：",
                                     style = MaterialTheme.typography.bodySmall,
@@ -517,6 +523,13 @@ private fun FeedbackPage() {
     var category by remember { mutableStateOf(FeedbackCategory.BUG) }
     var showTerms by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var linkCopied by remember { mutableStateOf(false) }
+    LaunchedEffect(linkCopied) {
+        if (linkCopied) {
+            delay(2200)
+            linkCopied = false
+        }
+    }
     val diagnostic = "潮汐 ${BuildInfo.VERSION} | ${DesktopActions.osDescription()}"
     val formUrl = remember(diagnostic) {
         ProjectLinks.JINSHUJU_FORM_URL +
@@ -616,6 +629,7 @@ private fun FeedbackPage() {
         OutlinedButton(
             onClick = {
                 DesktopActions.copyText(formUrl)
+                linkCopied = true
                 notice = "问卷链接已复制"
             },
             modifier = Modifier.fillMaxWidth(),
@@ -627,7 +641,7 @@ private fun FeedbackPage() {
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("复制问卷链接")
+            Text(if (linkCopied) "链接已复制，去浏览器粘贴" else "复制问卷链接")
         }
     }
 
@@ -900,29 +914,21 @@ private fun AboutPage(
     }
 
     Spacer(Modifier.height(16.dp))
-    SettingsSection(title = "链接") {
+    SettingsSection(title = "链接", capsuleShadow = true) {
         LinkRow(
             icon = Icons.Outlined.Code,
             title = "GitHub 仓库",
             description = "查看源码和提交记录",
             onClick = { DesktopActions.openUrl(ProjectLinks.REPOSITORY_URL) }
         )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
-            thickness = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.55f)
-        )
+        Spacer(Modifier.height(8.dp))
         LinkRow(
             icon = Icons.Outlined.CloudDownload,
             title = "Releases",
             description = "Android APK 和 Windows 安装包在同一个发布页",
             onClick = { DesktopActions.openUrl(ProjectLinks.RELEASES_URL) }
         )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
-            thickness = 1.dp,
-            color = colors.outlineVariant.copy(alpha = 0.55f)
-        )
+        Spacer(Modifier.height(8.dp))
         LinkRow(
             icon = Icons.Outlined.Email,
             title = "反馈邮箱",
@@ -1222,6 +1228,7 @@ private fun SettingsSection(
     title: String,
     shape: Shape = MaterialTheme.shapes.medium,
     capsuleShadow: Boolean = false,
+    tintedCard: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1232,24 +1239,23 @@ private fun SettingsSection(
     )
     Spacer(Modifier.height(8.dp))
     if (capsuleShadow) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(start = 26.dp, end = 26.dp, top = 6.dp, bottom = 2.dp)
-                    .offset(y = 7.dp)
-                    .background(colors.primary.copy(alpha = 0.12f), CircleShape)
-                    .blur(16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-            )
-            GlassInset(
-                modifier = Modifier.fillMaxWidth(),
-                shape = shape
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                ) {
-                    content()
-                }
+        content()
+    } else if (tintedCard) {
+        val cardShape = RoundedCornerShape(24.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 6.dp,
+                    shape = cardShape,
+                    ambientColor = colors.primary.copy(alpha = 0.14f),
+                    spotColor = colors.primary.copy(alpha = 0.18f)
+                )
+                .clip(cardShape)
+                .background(colors.primary.copy(alpha = 0.07f), cardShape)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                content()
             }
         }
     } else {
@@ -1264,6 +1270,43 @@ private fun SettingsSection(
     }
 }
 
+/** 胶囊状浅阴影底：常态淡蓝胶囊衬底，悬停加深并抬高，形状始终贴合胶囊。 */
+@Composable
+private fun Modifier.capsuleRowSurface(): Modifier {
+    val colors = MaterialTheme.colorScheme
+    var hovered by remember { mutableStateOf(false) }
+    val fill by animateColorAsState(
+        targetValue = colors.primary.copy(alpha = if (hovered) 0.13f else 0.07f),
+        animationSpec = tween(durationMillis = 180),
+        label = "capsule-row-fill"
+    )
+    val elevation by animateDpAsState(
+        targetValue = if (hovered) 10.dp else 6.dp,
+        animationSpec = tween(durationMillis = 180),
+        label = "capsule-row-elevation"
+    )
+    return this
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    when (awaitPointerEvent().type) {
+                        PointerEventType.Enter -> hovered = true
+                        PointerEventType.Exit -> hovered = false
+                        else -> Unit
+                    }
+                }
+            }
+        }
+        .shadow(
+            elevation = elevation,
+            shape = CircleShape,
+            ambientColor = colors.primary.copy(alpha = 0.14f),
+            spotColor = colors.primary.copy(alpha = 0.18f)
+        )
+        .clip(CircleShape)
+        .background(fill, CircleShape)
+}
+
 @Composable
 private fun SettingsNavRow(
     icon: ImageVector,
@@ -1275,8 +1318,9 @@ private fun SettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .capsuleRowSurface()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1325,8 +1369,9 @@ private fun LinkRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .capsuleRowSurface()
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
