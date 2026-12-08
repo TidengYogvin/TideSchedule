@@ -14,7 +14,8 @@ class SettingsStore {
         }
         return AppSettings(
             themeMode = theme,
-            liquidGlass = root.optBoolean("liquidGlass", true)
+            liquidGlass = root.optBoolean("liquidGlass", true),
+            ignoredUpdateVersion = root.optString("ignoredUpdateVersion", "")
         )
     }
 
@@ -31,6 +32,7 @@ class SettingsStore {
                 }
             )
             put("liquidGlass", settings.liquidGlass)
+            put("ignoredUpdateVersion", settings.ignoredUpdateVersion)
         }
         runCatching { JsonFiles.writeObject(DesktopPaths.settingsFile, root) }
             .onFailure { it.printStackTrace() }

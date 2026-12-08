@@ -8,6 +8,7 @@ enum class ThemeMode {
 
 enum class ColumnMode {
     TWO,
+    FIVE,
     SEVEN
 }
 

@@ -15,10 +15,12 @@ import com.tideng.schedule.data.SavedAccount
 import com.tideng.schedule.data.SettingsStore
 import com.tideng.schedule.data.ThemeMode
 import com.tideng.schedule.data.UpdateChecker
+import com.tideng.schedule.data.UpdatePrefs
 import com.tideng.schedule.data.UpdateResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -68,11 +70,17 @@ data class UpdateState(
     val result: UpdateResult? = null
 )
 
+data class UpdateToastState(
+    val visible: Boolean = false,
+    val version: String = ""
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = AppRepository(application)
     private val settingsStore = SettingsStore(application)
     private val updateChecker = UpdateChecker()
+    private val updatePrefs = UpdatePrefs(application)
     private var prefetchJob: Job? = null
 
     private val _settings = MutableStateFlow(settingsStore.load())
@@ -84,11 +92,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _updateState = MutableStateFlow(UpdateState())
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
+    private val _updateToast = MutableStateFlow(UpdateToastState())
+    val updateToast: StateFlow<UpdateToastState> = _updateToast.asStateFlow()
+
+    private val _updateSheetOpen = MutableStateFlow(false)
+    val updateSheetOpen: StateFlow<Boolean> = _updateSheetOpen.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     init {
         bootstrap()
+        autoCheckUpdate()
     }
 
     private fun bootstrap() {
@@ -303,6 +318,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             _updateState.value = UpdateState(result = result)
         }
+    }
+
+    /** 首帧之后再静默检查；失败不打扰用户，已提醒过就不再请求。 */
+    private fun autoCheckUpdate() {
+        viewModelScope.launch {
+            if (_updateState.value.result is UpdateResult.Available ||
+                _updateToast.value.visible
+            ) return@launch
+            delay(500)
+            val result = withContext(Dispatchers.IO) {
+                updateChecker.check(BuildConfig.VERSION_NAME)
+            }
+            when (result) {
+                is UpdateResult.Available -> {
+                    _updateState.value = UpdateState(result = result)
+                    if (updatePrefs.ignoredVersion() != result.info.latestVersion) {
+                        _updateToast.value = UpdateToastState(
+                            visible = true,
+                            version = result.info.latestVersion
+                        )
+                    }
+                }
+
+                is UpdateResult.UpToDate -> _updateState.value = UpdateState(result = result)
+                is UpdateResult.Failed -> Unit
+            }
+        }
+    }
+
+    fun dismissUpdateToast() {
+        _updateToast.update { it.copy(visible = false) }
+    }
+
+    /** 「本次忽略此版本」：记下版本号，同一版本不再弹，直到出现更新的版本。 */
+    fun ignoreUpdateVersion() {
+        val version = _updateToast.value.version
+        if (version.isNotBlank()) updatePrefs.ignoreVersion(version)
+        _updateToast.value = UpdateToastState()
+    }
+
+    fun openUpdateSheet() {
+        _updateSheetOpen.value = true
+    }
+
+    fun closeUpdateSheet() {
+        _updateSheetOpen.value = false
+        dismissUpdateResult()
     }
 
     fun dismissUpdateResult() {

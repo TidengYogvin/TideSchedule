@@ -1,5 +1,13 @@
 package com.tideng.schedule.desktop.ui.timetable
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -33,7 +41,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,7 +53,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +83,7 @@ import com.tideng.schedule.desktop.ui.components.BrandMark
 import com.tideng.schedule.desktop.ui.components.EmptyWeek
 import com.tideng.schedule.desktop.ui.components.GlassSurface
 import com.tideng.schedule.desktop.ui.components.NoticeBanner
+import com.tideng.schedule.desktop.ui.components.ScheduleTable
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -89,6 +100,7 @@ fun TimetableScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedCourse by remember { mutableStateOf<Course?>(null) }
+    var showSchedule by remember { mutableStateOf(false) }
     val timetable = state.timetable
     val today = remember { LocalDate.now() }
     val weekStart = remember(timetable) { timetable?.let { weekStartDate(it) } }
@@ -103,7 +115,6 @@ fun TimetableScreen(
             weekText = weekText.ifBlank { "选择周次" },
             onRefresh = onRefresh,
             onSelectWeek = onSelectWeek,
-            onOpenSettings = onOpenSettings,
             onRelogin = onRelogin,
             onSwitchAccount = onSwitchAccount,
             modifier = Modifier
@@ -127,9 +138,53 @@ fun TimetableScreen(
                     state = state,
                     weekText = weekText.ifBlank { "选择周次" },
                     weekRelation = weekRelation,
+                    scheduleOpen = showSchedule,
+                    onToggleSchedule = { showSchedule = !showSchedule },
                     onRefresh = onRefresh,
                     onOpenSettings = onOpenSettings
                 )
+
+                AnimatedVisibility(
+                    visible = showSchedule,
+                    enter = expandVertically(
+                        animationSpec = tween(durationMillis = 300, easing = DropdownEasing),
+                        expandFrom = Alignment.Top
+                    ) + fadeIn(
+                        animationSpec = tween(durationMillis = 220, easing = DropdownEasing)
+                    ),
+                    exit = shrinkVertically(
+                        animationSpec = tween(durationMillis = 300, easing = DropdownEasing),
+                        shrinkTowards = Alignment.Top
+                    ) + fadeOut(
+                        animationSpec = tween(durationMillis = 180, easing = DropdownEasing)
+                    )
+                ) {
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        GlassSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "作息时间表",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = "湖北国土资源职业学院",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                ScheduleTable()
+                            }
+                        }
+                    }
+                }
 
                 if (state.sessionExpired) {
                     Spacer(Modifier.height(12.dp))
@@ -226,7 +281,6 @@ private fun TimetableSidebar(
     weekText: String,
     onRefresh: () -> Unit,
     onSelectWeek: (String) -> Unit,
-    onOpenSettings: () -> Unit,
     onRelogin: () -> Unit,
     onSwitchAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -299,52 +353,33 @@ private fun TimetableSidebar(
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Button(
+                        onClick = onRefresh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp),
+                        shape = CircleShape,
+                        enabled = !state.scheduleLoading,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary
+                        )
                     ) {
-                        Button(
-                            onClick = onRefresh,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp),
-                            shape = CircleShape,
-                            enabled = !state.scheduleLoading,
-                            contentPadding = PaddingValues(horizontal = 10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.primary,
-                                contentColor = colors.onPrimary
+                        if (state.scheduleLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.onPrimary
                             )
-                        ) {
-                            if (state.scheduleLoading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
-                                    strokeWidth = 2.dp,
-                                    color = colors.onPrimary
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Outlined.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text("刷新", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                        OutlinedButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.height(38.dp),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 12.dp)
-                        ) {
+                        } else {
                             Icon(
-                                imageVector = Icons.Outlined.Settings,
+                                imageVector = Icons.Outlined.Refresh,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(Modifier.width(5.dp))
-                            Text("设置", style = MaterialTheme.typography.labelMedium)
+                            Text("刷新", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     if (state.sessionExpired) {
@@ -503,6 +538,8 @@ private fun TimetableHeader(
     state: UiState,
     weekText: String,
     weekRelation: WeekRelation,
+    scheduleOpen: Boolean,
+    onToggleSchedule: () -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -536,6 +573,29 @@ private fun TimetableHeader(
             )
         }
 
+        val scheduleArrow by animateFloatAsState(
+            targetValue = if (scheduleOpen) 180f else 0f,
+            animationSpec = tween(durationMillis = 300, easing = DropdownEasing),
+            label = "schedule-arrow"
+        )
+        TextButton(onClick = onToggleSchedule) {
+            Icon(
+                imageVector = Icons.Outlined.Schedule,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text("时间表", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.width(2.dp))
+            Icon(
+                imageVector = Icons.Outlined.ExpandMore,
+                contentDescription = if (scheduleOpen) "收起作息时间表" else "展开作息时间表",
+                modifier = Modifier
+                    .size(18.dp)
+                    .rotate(scheduleArrow)
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         Text(
             text = "整周 7 列",
             style = MaterialTheme.typography.labelSmall,
@@ -596,6 +656,7 @@ private fun WeekBadge(text: String) {
 }
 
 private val periodRowHeight = 92.dp
+private val DropdownEasing = CubicBezierEasing(0.16f, 1.0f, 0.3f, 1.0f)
 private val dayNames = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
 private val monthDayFormatter = DateTimeFormatter.ofPattern("M/d")
 private val chineseDateFormatter = DateTimeFormatter.ofPattern("M月d日")

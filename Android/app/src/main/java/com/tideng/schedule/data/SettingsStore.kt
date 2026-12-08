@@ -14,6 +14,7 @@ class SettingsStore(context: Context) {
             else -> ThemeMode.SYSTEM
         }
         val columns = when (prefs.getString(KEY_COLUMNS, "two")) {
+            "five" -> ColumnMode.FIVE
             "seven" -> ColumnMode.SEVEN
             else -> ColumnMode.TWO
         }
@@ -39,6 +40,7 @@ class SettingsStore(context: Context) {
                 KEY_COLUMNS,
                 when (settings.columnMode) {
                     ColumnMode.TWO -> "two"
+                    ColumnMode.FIVE -> "five"
                     ColumnMode.SEVEN -> "seven"
                 }
             )

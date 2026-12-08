@@ -99,7 +99,6 @@ fun TimetableScreen(
     var selectedCourse by remember { mutableStateOf<Course?>(null) }
 
     val timetable = state.timetable
-    val sevenColumns = columnMode == ColumnMode.SEVEN
     val today = remember { LocalDate.now() }
     val weekStart = remember(timetable) { timetable?.let { weekStartDate(it) } }
     val weekRelation = remember(weekStart, today) { relationOf(weekStart, today) }
@@ -186,7 +185,7 @@ fun TimetableScreen(
             else -> {
                 TimetableGrid(
                     timetable = timetable,
-                    sevenColumns = sevenColumns,
+                    columnMode = columnMode,
                     weekStart = weekStart,
                     today = today,
                     onCourseClick = { selectedCourse = it }
@@ -319,52 +318,52 @@ private fun WeekSelector(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     onClick = onOpenPicker,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = Color.Transparent
                 ) {
                     Row(
-                        modifier = Modifier.padding(4.dp),
+                        modifier = Modifier.padding(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .background(colors.primary.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CalendarMonth,
                                 contentDescription = null,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(19.dp),
                                 tint = colors.primary
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = weekText,
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = colors.onSurface
                                 )
-                                Spacer(Modifier.width(4.dp))
+                                Spacer(Modifier.width(2.dp))
                                 Icon(
                                     imageVector = Icons.Outlined.KeyboardArrowDown,
                                     contentDescription = null,
                                     tint = colors.primary,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                             Text(
                                 text = term,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -377,7 +376,7 @@ private fun WeekSelector(
                     TextButton(onClick = onBackToCurrent) {
                         Text(
                             text = backLabel,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.primary
                         )
                     }
@@ -386,27 +385,31 @@ private fun WeekSelector(
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (columnMode == ColumnMode.SEVEN) {
-                        "7列总览，点课程看详情"
-                    } else {
-                        "左右滑动查看整周"
+                    text = when (columnMode) {
+                        ColumnMode.SEVEN -> "7列总览，点课程看详情"
+                        ColumnMode.FIVE -> "5列工作日，可滑到周末"
+                        ColumnMode.TWO -> "左右滑动查看整周"
                     },
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.onBackground.copy(alpha = 0.62f)
+                    color = colors.onBackground.copy(alpha = 0.62f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.width(8.dp))
                 PillSegmentedControl(
                     options = listOf(
                         SegmentOption(ColumnMode.TWO, "2列"),
+                        SegmentOption(ColumnMode.FIVE, "5列"),
                         SegmentOption(ColumnMode.SEVEN, "7列")
                     ),
                     selected = columnMode,
                     onSelect = onColumnModeChange,
-                    modifier = Modifier.width(132.dp)
+                    modifier = Modifier.width(180.dp),
+                    height = 38.dp
                 )
             }
         }
@@ -515,12 +518,13 @@ private fun courseRowRange(course: Course): IntRange {
 @Composable
 private fun TimetableGrid(
     timetable: Timetable,
-    sevenColumns: Boolean,
+    columnMode: ColumnMode,
     weekStart: LocalDate?,
     today: LocalDate,
     onCourseClick: (Course) -> Unit
 ) {
     val headerHeight = 48.dp
+    val compactMode = columnMode != ColumnMode.TWO
     val highlightToday = weekStart != null &&
             !today.isBefore(weekStart) &&
             !today.isAfter(weekStart.plusDays(6))
@@ -534,15 +538,13 @@ private fun TimetableGrid(
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val targetTimeRail = if (sevenColumns) 36.dp else 56.dp
+        val targetTimeRail = if (compactMode) 34.dp else 56.dp
         val availableForDays = (maxWidth - targetTimeRail).coerceAtLeast(0.dp)
-        val targetColumnWidth = if (sevenColumns) {
-            availableForDays / 7
-        } else {
-            maxOf(112.dp, availableForDays / 7)
+        val targetColumnWidth = when (columnMode) {
+            ColumnMode.TWO -> maxOf(112.dp, availableForDays / 7)
+            ColumnMode.FIVE -> availableForDays / 5
+            ColumnMode.SEVEN -> availableForDays / 7
         }
-        val dense = sevenColumns && targetColumnWidth < 72.dp
-        val shortRoom = sevenColumns
         val timeRailWidth by animateDpAsState(
             targetValue = targetTimeRail,
             animationSpec = tween(durationMillis = 320),
@@ -554,8 +556,8 @@ private fun TimetableGrid(
             label = "day-column-width"
         )
 
-        LaunchedEffect(sevenColumns) {
-            if (sevenColumns) scrollState.scrollTo(0)
+        LaunchedEffect(columnMode) {
+            if (compactMode) scrollState.scrollTo(0)
         }
 
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -569,7 +571,7 @@ private fun TimetableGrid(
                     Text(
                         text = "时段",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (sevenColumns) 10.sp else 11.sp
+                            fontSize = if (compactMode) 10.sp else 11.sp
                         ),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
                     )
@@ -580,7 +582,7 @@ private fun TimetableGrid(
                         subtitle = section.subtitle,
                         width = timeRailWidth,
                         height = periodRowHeight * section.rowCount,
-                        compactRail = sevenColumns
+                        compactRail = compactMode
                     )
                 }
             }
@@ -597,8 +599,7 @@ private fun TimetableGrid(
                             date = dateTextForDay(weekStart, timetable, day),
                             width = columnWidth,
                             height = headerHeight,
-                            isToday = highlightToday && day == today.dayOfWeek.value,
-                            dense = dense
+                            isToday = highlightToday && day == today.dayOfWeek.value
                         )
                     }
                 }
@@ -608,8 +609,7 @@ private fun TimetableGrid(
                             courses = coursesByDay[day].orEmpty(),
                             width = columnWidth,
                             isToday = highlightToday && day == today.dayOfWeek.value,
-                            dense = dense,
-                            shortRoom = shortRoom,
+                            columnMode = columnMode,
                             onCourseClick = onCourseClick
                         )
                     }
@@ -625,8 +625,7 @@ private fun DayHeader(
     date: String,
     width: Dp,
     height: Dp,
-    isToday: Boolean,
-    dense: Boolean
+    isToday: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -635,19 +634,19 @@ private fun DayHeader(
             .height(height)
             .clip(
                 RoundedCornerShape(
-                    topStart = if (dense) 8.dp else 12.dp,
-                    topEnd = if (dense) 8.dp else 12.dp
+                    topStart = 12.dp,
+                    topEnd = 12.dp
                 )
             )
             .background(if (isToday) colors.primary.copy(alpha = 0.08f) else Color.Transparent)
-            .padding(vertical = if (dense) 2.dp else 3.dp),
+            .padding(vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
             text = name,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = if (dense) 10.sp else 12.sp
+                fontSize = 12.sp
             ),
             color = if (isToday) {
                 colors.primary
@@ -661,8 +660,8 @@ private fun DayHeader(
             Text(
                 text = date,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = if (dense) 8.sp else 11.sp,
-                    lineHeight = if (dense) 10.sp else 14.sp
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp
                 ),
                 color = if (isToday) {
                     colors.primary.copy(alpha = 0.82f)
@@ -676,7 +675,7 @@ private fun DayHeader(
             Spacer(Modifier.height(2.dp))
             Box(
                 modifier = Modifier
-                    .size(if (dense) 3.dp else 4.dp)
+                    .size(4.dp)
                     .background(colors.primary, CircleShape)
             )
         }
@@ -724,13 +723,13 @@ private fun DayColumn(
     courses: List<Course>,
     width: Dp,
     isToday: Boolean,
-    dense: Boolean,
-    shortRoom: Boolean,
+    columnMode: ColumnMode,
     onCourseClick: (Course) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val cellPadding = if (dense) 2.dp else 4.dp
-    val corner = if (dense) 8.dp else 12.dp
+    val compactMode = columnMode != ColumnMode.TWO
+    val cellPadding = if (compactMode) 2.dp else 4.dp
+    val corner = if (compactMode) 8.dp else 12.dp
     Box(
         modifier = Modifier
             .width(width)
@@ -783,8 +782,7 @@ private fun DayColumn(
                 CourseBlock(
                     course = course,
                     compact = height < 96.dp,
-                    dense = dense,
-                    shortRoom = shortRoom,
+                    columnMode = columnMode,
                     onClick = { onCourseClick(course) }
                 )
             }
@@ -796,12 +794,12 @@ private fun DayColumn(
 private fun CourseBlock(
     course: Course,
     compact: Boolean,
-    dense: Boolean,
-    shortRoom: Boolean,
+    columnMode: ColumnMode,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val corner = if (dense) 8.dp else 12.dp
+    val compactMode = columnMode != ColumnMode.TWO
+    val corner = if (compactMode) 8.dp else 12.dp
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxSize(),
@@ -818,7 +816,7 @@ private fun CourseBlock(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = if (dense) 0.12f else 0.16f),
+                            Color.White.copy(alpha = if (compactMode) 0.12f else 0.16f),
                             Color.Transparent,
                             colors.primary.copy(alpha = 0.05f)
                         )
@@ -828,7 +826,7 @@ private fun CourseBlock(
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .width(if (dense) 2.dp else 3.dp)
+                        .width(if (compactMode) 2.dp else 3.dp)
                         .fillMaxHeight()
                         .background(
                             Brush.verticalGradient(
@@ -840,25 +838,29 @@ private fun CourseBlock(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(
-                            horizontal = if (dense) 4.dp else 9.dp,
-                            vertical = if (dense) 4.dp else 8.dp
+                            horizontal = if (compactMode) 4.dp else 9.dp,
+                            vertical = if (compactMode) 4.dp else 8.dp
                         )
                 ) {
-                    val titleStyle = if (shortRoom) {
-                        MaterialTheme.typography.labelSmall.copy(
-                            fontSize = if (dense) 9.sp else 11.sp,
-                            lineHeight = if (dense) 11.sp else 14.sp,
+                    val titleStyle = when (columnMode) {
+                        ColumnMode.SEVEN -> MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
-                    } else {
-                        MaterialTheme.typography.titleSmall.copy(
+                        ColumnMode.FIVE -> MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        ColumnMode.TWO -> MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    val titleMaxLines = when {
-                        shortRoom -> if (dense) 2 else if (compact) 1 else 3
-                        compact -> 1
-                        else -> 2
+                    val titleMaxLines = when (columnMode) {
+                        ColumnMode.SEVEN -> if (compact) 3 else 5
+                        ColumnMode.FIVE -> if (compact) 2 else 4
+                        ColumnMode.TWO -> if (compact) 1 else 2
                     }
                     Text(
                         text = course.courseName?.ifBlank { "未命名课程" } ?: "未命名课程",
@@ -868,34 +870,40 @@ private fun CourseBlock(
                         overflow = TextOverflow.Ellipsis
                     )
                     if (!course.teacher.isNullOrBlank()) {
-                        Spacer(Modifier.height(if (dense) 1.dp else 2.dp))
+                        Spacer(Modifier.height(if (compactMode) 1.dp else 2.dp))
                         Text(
                             text = course.teacher,
-                            style = if (shortRoom) {
-                                MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = if (dense) 8.sp else 9.sp,
-                                    lineHeight = if (dense) 9.sp else 11.sp
+                            style = when (columnMode) {
+                                ColumnMode.SEVEN -> MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    lineHeight = 13.sp
                                 )
-                            } else {
-                                MaterialTheme.typography.labelSmall
+                                ColumnMode.FIVE -> MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    lineHeight = 13.sp
+                                )
+                                ColumnMode.TWO -> MaterialTheme.typography.labelSmall
                             },
                             color = colors.onPrimaryContainer.copy(alpha = 0.80f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    if (shortRoom) {
-                        val room = shortRoomText(course.room)
+                    if (compactMode) {
+                        val room = shortRoomText(
+                            course.room,
+                            withSuffix = columnMode == ColumnMode.FIVE
+                        )
                         if (room != null) {
                             Spacer(Modifier.height(1.dp))
                             Text(
                                 text = room,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = if (dense) 7.sp else 9.sp,
-                                    lineHeight = if (dense) 9.sp else 11.sp
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp
                                 ),
-                                color = colors.onPrimaryContainer.copy(alpha = 0.70f),
-                                maxLines = if (dense) 2 else 1,
+                                color = colors.onPrimaryContainer.copy(alpha = 0.72f),
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -928,10 +936,11 @@ private fun CourseBlock(
     }
 }
 
-private fun shortRoomText(room: String?): String? {
+private fun shortRoomText(room: String?, withSuffix: Boolean): String? {
     val raw = room?.trim().orEmpty()
     if (raw.isEmpty()) return null
-    return Regex("""\d{4}室""").find(raw)?.value
+    val match = Regex("""[A-Za-z]?\d{3,4}""").find(raw) ?: return null
+    return if (withSuffix) "${match.value}室" else match.value
 }
 
 /**

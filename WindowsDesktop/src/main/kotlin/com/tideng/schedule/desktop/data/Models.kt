@@ -10,7 +10,9 @@ enum class ThemeMode {
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val liquidGlass: Boolean = true
+    val liquidGlass: Boolean = true,
+    /** 「本次忽略此版本」记下的版本号；全局生效，与账号无关。 */
+    val ignoredUpdateVersion: String = ""
 )
 
 data class SavedAccount(

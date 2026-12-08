@@ -73,7 +73,7 @@ fun SettingsScreen(
     onUpdateAlias: (String, String) -> Unit,
     onRemoveAccount: (String) -> Unit,
     onCheckUpdate: () -> Unit,
-    onDismissUpdate: () -> Unit,
+    onOpenUpdateSheet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var page by remember { mutableStateOf(SettingsPage.MAIN) }
@@ -83,7 +83,6 @@ fun SettingsScreen(
     var showSchedule by remember { mutableStateOf(false) }
     var showAlias by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
-    var showUpdateSheet by remember { mutableStateOf(false) }
 
     BackHandler(enabled = page != SettingsPage.MAIN) {
         page = SettingsPage.MAIN
@@ -108,7 +107,7 @@ fun SettingsScreen(
                 onOpenSchedule = { showSchedule = true },
                 onOpenFeedback = { showFeedback = true },
                 onCheckUpdate = {
-                    showUpdateSheet = true
+                    onOpenUpdateSheet()
                     onCheckUpdate()
                 }
             )
@@ -126,22 +125,11 @@ fun SettingsScreen(
                 checking = updateState.checking,
                 onBack = { page = SettingsPage.MAIN },
                 onCheckUpdate = {
-                    showUpdateSheet = true
+                    onOpenUpdateSheet()
                     onCheckUpdate()
                 }
             )
         }
-    }
-
-    if (showUpdateSheet) {
-        UpdateSheet(
-            state = updateState,
-            onDismiss = {
-                showUpdateSheet = false
-                onDismissUpdate()
-            },
-            onRetry = onCheckUpdate
-        )
     }
 
     if (showSchedule) {

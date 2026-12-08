@@ -15,6 +15,8 @@ app/build/
 
 # 本地设计 skill 缓存、签名和发布产物
 _skill/
+# 本机 skill 链接（junction 指向用户目录），不进版本库
+.claude/skills/leibox
 *.jks
 *.keystore
 dist/

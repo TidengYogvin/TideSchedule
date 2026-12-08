@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -63,6 +64,11 @@ data class UiState(
     val dataDirectory: String = ""
 )
 
+data class UpdateToastState(
+    val visible: Boolean = false,
+    val version: String = ""
+)
+
 class DesktopViewModel {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -80,11 +86,15 @@ class DesktopViewModel {
     private val _updateState = MutableStateFlow(UpdateState())
     val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
 
+    private val _updateToast = MutableStateFlow(UpdateToastState())
+    val updateToast: StateFlow<UpdateToastState> = _updateToast.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     init {
         bootstrap()
+        autoCheckUpdate()
     }
 
     fun dispose() {
@@ -313,6 +323,51 @@ class DesktopViewModel {
             }
             _updateState.value = UpdateState(result = result)
         }
+    }
+
+    /** 首帧之后再静默检查；失败不打扰用户，已提醒过就不再请求。 */
+    private fun autoCheckUpdate() {
+        scope.launch {
+            if (_updateState.value.result is UpdateResult.Available ||
+                _updateToast.value.visible
+            ) return@launch
+            delay(500)
+            val result = withContext(Dispatchers.IO) {
+                runCatching { updateChecker.check(BuildInfo.VERSION) }
+                    .getOrElse { e ->
+                        UpdateResult.Failed(e.message?.ifBlank { "检查更新失败，请稍后再试" }
+                            ?: "检查更新失败，请稍后再试")
+                    }
+            }
+            when (result) {
+                is UpdateResult.Available -> {
+                    _updateState.value = UpdateState(result = result)
+                    if (_settings.value.ignoredUpdateVersion != result.info.latestVersion) {
+                        _updateToast.value = UpdateToastState(
+                            visible = true,
+                            version = result.info.latestVersion
+                        )
+                    }
+                }
+
+                is UpdateResult.UpToDate -> _updateState.value = UpdateState(result = result)
+                is UpdateResult.Failed -> Unit
+            }
+        }
+    }
+
+    fun dismissUpdateToast() {
+        _updateToast.update { it.copy(visible = false) }
+    }
+
+    /** 「本次忽略此版本」：记下版本号，同一版本不再弹，直到出现更新的版本。 */
+    fun ignoreUpdateToast() {
+        val version = _updateToast.value.version
+        if (version.isNotBlank()) {
+            _settings.update { it.copy(ignoredUpdateVersion = version) }
+            persistSettings()
+        }
+        _updateToast.value = UpdateToastState()
     }
 
     fun dismissUpdateResult() {

@@ -29,6 +29,8 @@ public final class ProjectLinks {
     public static final String ANDROID_UPDATE_PROMPT = """
             你好，请帮我获取「潮汐 TideSchedule」项目的最新正式版本。
 
+            请先确认你当前在豆包（Doubao）中运行，并把工作模式切换为云电脑或本地电脑；如果你不是豆包，请提示我手动切换后再继续。
+
             项目仓库：https://github.com/tidengsijiunian/TideSchedule
 
             请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Android APK 安装包，并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个最新版本。
@@ -38,6 +40,8 @@ public final class ProjectLinks {
 
     public static final String WINDOWS_UPDATE_PROMPT = """
             你好，请帮我获取「潮汐 TideSchedule」Windows 桌面版的最新正式版本安装包。
+
+            请先确认你当前在豆包（Doubao）中运行，并把工作模式切换为云电脑或本地电脑；如果你不是豆包，请提示我手动切换后再继续。
 
             项目仓库：https://github.com/tidengsijiunian/TideSchedule
 

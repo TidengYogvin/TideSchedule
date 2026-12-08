@@ -2,11 +2,14 @@ package com.tideng.schedule.desktop.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -36,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -48,6 +52,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material.icons.outlined.Person
@@ -74,6 +79,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -87,7 +93,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tideng.schedule.core.ProjectLinks
-import com.tideng.schedule.core.SchoolSchedule
+import com.tideng.schedule.desktop.ui.components.ScheduleTable
 import com.tideng.schedule.core.TimetableTerms
 import com.tideng.schedule.desktop.BuildInfo
 import com.tideng.schedule.desktop.UiState
@@ -106,7 +112,7 @@ import com.tideng.schedule.desktop.ui.components.SegmentOption
 import kotlinx.coroutines.delay
 import java.net.URLEncoder
 
-private enum class SettingsPage {
+enum class SettingsPage {
     MAIN,
     FEEDBACK,
     ABOUT,
@@ -124,6 +130,7 @@ fun SettingsOverlay(
     settings: AppSettings,
     state: UiState,
     updateState: UpdateState,
+    initialPage: SettingsPage = SettingsPage.MAIN,
     onClose: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onLiquidGlassChange: (Boolean) -> Unit,
@@ -137,7 +144,7 @@ fun SettingsOverlay(
 ) {
     val colors = MaterialTheme.colorScheme
     val account = state.savedAccounts.firstOrNull { it.studentId == state.currentAccountId }
-    var page by remember { mutableStateOf(SettingsPage.MAIN) }
+    var page by remember { mutableStateOf(initialPage) }
     var alias by remember(state.currentAccountId, account?.alias) {
         mutableStateOf(account?.alias.orEmpty())
     }
@@ -888,6 +895,10 @@ private fun AboutPage(
                 Text("下载 Windows ${available.info.latestVersion}")
             }
         }
+        if (available != null && available.info.notes.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            UpdateNotesAccordion(notes = available.info.notes)
+        }
         if (updateState.result is UpdateResult.Failed) {
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onDismissUpdate) {
@@ -1093,68 +1104,7 @@ private data class UpdateVisual(
 
 @Composable
 private fun SchedulePage() {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        for (row in SchoolSchedule.ROWS) {
-            val background = when (row.kind) {
-                SchoolSchedule.Kind.BREAK -> colors.primaryContainer.copy(alpha = 0.6f)
-                SchoolSchedule.Kind.PREP, SchoolSchedule.Kind.CURFEW ->
-                    colors.surfaceVariant.copy(alpha = 0.45f)
-                SchoolSchedule.Kind.CLASS -> Color.Transparent
-            }
-            val timeColor = when (row.kind) {
-                SchoolSchedule.Kind.CLASS -> colors.onSurfaceVariant
-                SchoolSchedule.Kind.BREAK -> colors.onPrimaryContainer
-                else -> colors.onSurfaceVariant
-            }
-            val labelColor = when (row.kind) {
-                SchoolSchedule.Kind.CLASS -> colors.onSurface
-                SchoolSchedule.Kind.BREAK -> colors.onPrimaryContainer
-                else -> colors.onSurfaceVariant
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(background, MaterialTheme.shapes.small)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = row.time,
-                    modifier = Modifier.width(112.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                    color = timeColor
-                )
-                Text(
-                    text = row.label,
-                    style = if (row.kind == SchoolSchedule.Kind.CLASS) {
-                        MaterialTheme.typography.titleSmall
-                    } else {
-                        MaterialTheme.typography.bodyMedium
-                    },
-                    fontWeight = if (row.kind == SchoolSchedule.Kind.CLASS) FontWeight.Medium
-                    else FontWeight.Normal,
-                    color = labelColor
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(14.dp))
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.small,
-        color = colors.surfaceVariant.copy(alpha = 0.45f)
-    ) {
-        Text(
-            text = SchoolSchedule.NOTE,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant
-        )
-    }
+    ScheduleTable()
 }
 
 @Composable
@@ -1226,6 +1176,83 @@ private fun PromptBlock(
                 ),
                 color = Color(0xFFDCEBFA)
             )
+        }
+    }
+}
+
+// 先快后慢；箭头与内容使用同一条曲线、同一个时长
+private val AccordionEasing = CubicBezierEasing(0.16f, 1.0f, 0.3f, 1.0f)
+
+@Composable
+private fun UpdateNotesAccordion(notes: String) {
+    val colors = MaterialTheme.colorScheme
+    var expanded by remember { mutableStateOf(false) }
+    val arrowAngle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 300, easing = AccordionEasing),
+        label = "update-notes-arrow"
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = colors.primary.copy(alpha = 0.07f)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Article,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "新版本更新日志",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface
+                )
+                Icon(
+                    imageVector = Icons.Outlined.ExpandMore,
+                    contentDescription = if (expanded) "收起更新日志" else "展开更新日志",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(19.dp)
+                        .rotate(arrowAngle)
+                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(
+                    animationSpec = tween(durationMillis = 300, easing = AccordionEasing),
+                    expandFrom = Alignment.Top
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 300, easing = AccordionEasing)
+                ),
+                exit = shrinkVertically(
+                    animationSpec = tween(durationMillis = 300, easing = AccordionEasing),
+                    shrinkTowards = Alignment.Top
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 300, easing = AccordionEasing)
+                )
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = notes.trim(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

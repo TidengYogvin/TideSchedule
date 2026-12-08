@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.tideng.schedule"
-version = "1.1.3"
+version = "1.2.2"
 
 kotlin {
     jvmToolchain(21)
@@ -41,14 +41,17 @@ compose.desktop {
             // MSI 需要 WiX，先只配置 EXE；需要 MSI 时再加 TargetFormat.Msi
             targetFormats(TargetFormat.Exe)
             packageName = "TideSchedule"
-            packageVersion = "1.1.3"
+            packageVersion = "1.2.2"
             description = "潮汐课表 Windows 桌面端"
             vendor = "TideSchedule"
             windows {
                 menuGroup = "潮汐"
                 shortcut = true
-                dirChooser = true
+                // 关闭目录选择：老用户再次安装时直接原地升级，不再重选目录
+                dirChooser = false
                 perUserInstall = true
+                // 不显式指定 upgradeUuid：jpackage 会按 vendor + packageName 推导出稳定的
+                // UpgradeCode，老版本安装才能被识别为同一个应用并原地升级。不要改这两个值。
                 iconFile.set(project.file("icons/app-icon.ico"))
             }
         }
