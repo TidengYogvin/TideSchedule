@@ -1,6 +1,18 @@
 package com.tideng.schedule.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -40,8 +54,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tideng.schedule.BuildConfig
 import com.tideng.schedule.UpdateState
 import com.tideng.schedule.data.AppSettings
@@ -83,52 +103,69 @@ fun SettingsScreen(
     var showSchedule by remember { mutableStateOf(false) }
     var showAlias by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
+    val mainScroll = rememberScrollState()
 
     BackHandler(enabled = page != SettingsPage.MAIN) {
         page = SettingsPage.MAIN
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        when (page) {
-            SettingsPage.MAIN -> SettingsMain(
-                settings = settings,
-                accounts = accounts,
-                currentAccountId = currentAccountId,
-                updateState = updateState,
-                onBack = onBack,
-                onThemeModeChange = onThemeModeChange,
-                onLiquidGlassChange = onLiquidGlassChange,
-                onOpenAccounts = { page = SettingsPage.ACCOUNTS },
-                onOpenAbout = { page = SettingsPage.ABOUT },
-                onSwitchAccount = { confirmSwitchAccount = true },
-                onRequestLogout = { confirmLogout = true },
-                onRequestClearCache = { confirmClear = true },
-                onRequestEditAlias = { showAlias = true },
-                onOpenSchedule = { showSchedule = true },
-                onOpenFeedback = { showFeedback = true },
-                onCheckUpdate = {
-                    onOpenUpdateSheet()
-                    onCheckUpdate()
-                }
-            )
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                val forward = targetState != SettingsPage.MAIN
+                val enter = slideInHorizontally(
+                    animationSpec = tween(300, easing = FastOutSlowInEasing)
+                ) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))
+                val exit = slideOutHorizontally(
+                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                ) { if (forward) -it / 8 else it / 8 } + fadeOut(tween(180))
+                enter togetherWith exit
+            },
+            label = "settings-page"
+        ) { currentPage ->
+            when (currentPage) {
+                SettingsPage.MAIN -> SettingsMain(
+                    settings = settings,
+                    accounts = accounts,
+                    currentAccountId = currentAccountId,
+                    updateState = updateState,
+                    onBack = onBack,
+                    onThemeModeChange = onThemeModeChange,
+                    onLiquidGlassChange = onLiquidGlassChange,
+                    onOpenAccounts = { page = SettingsPage.ACCOUNTS },
+                    onOpenAbout = { page = SettingsPage.ABOUT },
+                    onSwitchAccount = { confirmSwitchAccount = true },
+                    onRequestLogout = { confirmLogout = true },
+                    onRequestClearCache = { confirmClear = true },
+                    onRequestEditAlias = { showAlias = true },
+                    onOpenSchedule = { showSchedule = true },
+                    onOpenFeedback = { showFeedback = true },
+                    onCheckUpdate = {
+                        onOpenUpdateSheet()
+                        onCheckUpdate()
+                    },
+                    scrollState = mainScroll
+                )
 
-            SettingsPage.ACCOUNTS -> AccountsScreen(
-                accounts = accounts,
-                currentAccountId = currentAccountId,
-                onBack = { page = SettingsPage.MAIN },
-                onUpdateAlias = onUpdateAlias,
-                onRemoveAccount = onRemoveAccount,
-                onSwitchAccount = { confirmSwitchAccount = true }
-            )
+                SettingsPage.ACCOUNTS -> AccountsScreen(
+                    accounts = accounts,
+                    currentAccountId = currentAccountId,
+                    onBack = { page = SettingsPage.MAIN },
+                    onUpdateAlias = onUpdateAlias,
+                    onRemoveAccount = onRemoveAccount,
+                    onSwitchAccount = { confirmSwitchAccount = true }
+                )
 
-            SettingsPage.ABOUT -> AboutScreen(
-                checking = updateState.checking,
-                onBack = { page = SettingsPage.MAIN },
-                onCheckUpdate = {
-                    onOpenUpdateSheet()
-                    onCheckUpdate()
-                }
-            )
+                SettingsPage.ABOUT -> AboutScreen(
+                    checking = updateState.checking,
+                    onBack = { page = SettingsPage.MAIN },
+                    onCheckUpdate = {
+                        onOpenUpdateSheet()
+                        onCheckUpdate()
+                    }
+                )
+            }
         }
     }
 
@@ -234,25 +271,27 @@ private fun SettingsMain(
     onRequestEditAlias: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenFeedback: () -> Unit,
-    onCheckUpdate: () -> Unit
+    onCheckUpdate: () -> Unit,
+    scrollState: ScrollState
 ) {
     val current = accounts.firstOrNull { it.studentId == currentAccountId }
     val hasAccount = currentAccountId.isNotBlank()
+    val collapse by animateFloatAsState(
+        targetValue = (scrollState.value / 72f).coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 650f),
+        label = "settings-header-collapse"
+    )
+    val headerCollapse = collapse.coerceIn(0f, 1f)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-    ) {
-        SettingsTopBar(
-            title = "设置",
-            subtitle = "外观、账号与关于",
-            onBack = onBack
-        )
-
-        Spacer(Modifier.height(20.dp))
-        SectionTitle("账号")
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(112.dp))
+            SectionTitle("账号")
         CurrentAccountCard(
             alias = current?.alias.orEmpty(),
             studentId = currentAccountId,
@@ -428,6 +467,100 @@ private fun SettingsMain(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))
+        }
+
+        SettingsStickyTopBar(
+            collapse = headerCollapse,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+    }
+}
+
+@Composable
+private fun SettingsStickyTopBar(
+    collapse: Float,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val c = collapse.coerceIn(0f, 1f)
+    val headerHeight = (96f - 38f * c).dp
+    val titleSize = (28f - 7f * c).sp
+    val titleLine = (34f - 6f * c).sp
+    val subtitleAlpha = 1f - c
+    val glassAlpha = 0.46f * c
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+            .shadow(
+                elevation = (10f * c).dp,
+                shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                ambientColor = colors.primary.copy(alpha = 0.20f * c),
+                spotColor = colors.primary.copy(alpha = 0.22f * c)
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        colors.surface.copy(alpha = glassAlpha),
+                        colors.background.copy(alpha = glassAlpha * 0.62f)
+                    )
+                )
+            )
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .graphicsLayer {
+                        val scale = 1f - 0.10f * c
+                        scaleX = scale
+                        scaleY = scale
+                    }
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "返回",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "设置",
+                    fontSize = titleSize,
+                    lineHeight = titleLine,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1
+                )
+                if (subtitleAlpha > 0.02f) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "外观、账号与关于",
+                        modifier = Modifier.alpha(subtitleAlpha),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.outlineVariant.copy(alpha = 0.55f * c))
+        )
     }
 }
 

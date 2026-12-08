@@ -91,6 +91,7 @@ fun SchoolScheduleSheet(onDismiss: () -> Unit) {
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp)
             ) {
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = "作息时间表",
                     style = MaterialTheme.typography.titleLarge,

@@ -10,8 +10,8 @@
 
 | 平台 | 版本 | 状态 |
 |---|---|---|
-| Android | **1.3.4**（versionCode 13004） | 主平台，提供 Android / Windows 下载入口；课表支持 2 / 5 / 7 列 |
-| Windows | **1.3.0** | Compose Desktop 桌面端：登录、7 列整周课表、时间表抽屉、缓存、反馈、更新 |
+| Android | **1.3.6**（versionCode 13006） | 主平台，提供 Android / Windows 下载入口；课表支持 2 / 5 / 7 列 |
+| Windows | **1.3.1** | Compose Desktop 桌面端：登录、7 列整周课表、时间表抽屉、缓存、反馈、更新 |
 
 Android 通过学校 AIC 登录、抓取并解析课表，本地按周缓存。Windows 桌面端复用同一套纯 Java 协议层，但 UI 和本地存储按平台实现；桌面端固定 7 列整周，并使用更高级的液态玻璃效果。两端的 GitHub、反馈邮箱、金数据和 Windows 下载地址统一放在 `shared/`。
 
@@ -55,7 +55,7 @@ cd TideSchedule/WindowsDesktop
 
 ## 版本策略
 
-两个平台使用独立版本号。Windows 从 `1.1.0` 起独立演进（当前 `1.3.0`）；Android 继续 `1.3.x`（当前 `1.3.4`）。不强行和 Android 同号，避免让用户误以为功能已经一致。
+两个平台使用独立版本号。Windows 从 `1.1.0` 起独立演进（当前 `1.3.1`）；Android 继续 `1.3.x`（当前 `1.3.6`）。不强行和 Android 同号，避免让用户误以为功能已经一致。
 
 ## 下载
 

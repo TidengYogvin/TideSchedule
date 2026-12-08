@@ -200,28 +200,6 @@ private fun BoxScope.UpdateToastOverlay(
         modifier = Modifier.fillMaxSize()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // 点击 toast 以外的区域直接关闭
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onLater
-                    )
-            )
-
-            val remaining = remember { Animatable(1f) }
-            LaunchedEffect(toast.visible) {
-                if (!toast.visible) return@LaunchedEffect
-                remaining.snapTo(1f)
-                remaining.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 10_000, easing = LinearEasing)
-                )
-                onLater()
-            }
-
             val colors = MaterialTheme.colorScheme
             Surface(
                 modifier = Modifier
@@ -235,7 +213,7 @@ private fun BoxScope.UpdateToastOverlay(
             ) {
                 Column {
                     Row(
-                        modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 10.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
@@ -266,17 +244,6 @@ private fun BoxScope.UpdateToastOverlay(
                                 color = colors.onSurfaceVariant
                             )
                         }
-                        IconButton(
-                            onClick = onLater,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = "关闭更新提示",
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
                     }
                     Row(
                         modifier = Modifier
@@ -302,19 +269,6 @@ private fun BoxScope.UpdateToastOverlay(
                         ) {
                             Text("前往", style = MaterialTheme.typography.labelLarge)
                         }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(colors.primary.copy(alpha = 0.10f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(remaining.value)
-                                .height(3.dp)
-                                .background(colors.primary.copy(alpha = 0.55f))
-                        )
                     }
                 }
             }

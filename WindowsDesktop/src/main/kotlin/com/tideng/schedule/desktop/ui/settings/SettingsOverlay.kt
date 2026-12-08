@@ -1,15 +1,21 @@
 package com.tideng.schedule.desktop.ui.settings
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
@@ -78,11 +84,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -152,6 +161,11 @@ fun SettingsOverlay(
     var confirmClear by remember { mutableStateOf(false) }
     val settingsScroll = rememberScrollState()
     var mainScroll by remember { mutableStateOf(0) }
+    val collapse by animateFloatAsState(
+        targetValue = (settingsScroll.value / 72f).coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 650f),
+        label = "settings-header-collapse"
+    )
 
     LaunchedEffect(page) {
         if (page == SettingsPage.MAIN) {
@@ -194,17 +208,28 @@ fun SettingsOverlay(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(settingsScroll)
-                        .padding(26.dp)
+                        .padding(start = 26.dp, end = 26.dp, bottom = 26.dp)
                 ) {
-                    SettingsHeader(
-                        page = page,
-                        onBack = { page = SettingsPage.MAIN },
-                        onClose = onClose
-                    )
+                    Spacer(Modifier.height(114.dp))
 
-                    Spacer(Modifier.height(20.dp))
-
-                    when (page) {
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = {
+                            val forward = targetState != SettingsPage.MAIN
+                            val enter = slideInHorizontally(
+                                animationSpec = tween(320, easing = FastOutSlowInEasing)
+                            ) { if (forward) it / 4 else -it / 4 } +
+                                    fadeIn(tween(240, easing = FastOutSlowInEasing))
+                            val exit = slideOutHorizontally(
+                                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                            ) { if (forward) -it / 8 else it / 8 } +
+                                    fadeOut(tween(200))
+                            enter togetherWith exit
+                        },
+                        label = "settings-page"
+                    ) { currentPage ->
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            when (currentPage) {
                         SettingsPage.MAIN -> {
                             Spacer(Modifier.height(2.dp))
                             SettingsSection(title = "外观", tintedCard = true) {
@@ -462,10 +487,20 @@ fun SettingsOverlay(
                             onDismissUpdate = onDismissUpdate
                         )
                         SettingsPage.SCHEDULE -> SchedulePage()
+                            }
+                        }
                     }
 
                     Spacer(Modifier.height(10.dp))
                 }
+
+                SettingsHeader(
+                    page = page,
+                    collapse = collapse,
+                    onBack = { page = SettingsPage.MAIN },
+                    onClose = onClose,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
 
                 VerticalScrollbar(
                     adapter = rememberScrollbarAdapter(settingsScroll),
@@ -482,10 +517,18 @@ fun SettingsOverlay(
 @Composable
 private fun SettingsHeader(
     page: SettingsPage,
+    collapse: Float,
     onBack: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val c = collapse.coerceIn(0f, 1f)
+    val headerHeight = (96f - 38f * c).dp
+    val titleSize = (28f - 7f * c).sp
+    val titleLine = (34f - 6f * c).sp
+    val subtitleAlpha = 1f - c
+    val glassAlpha = 0.46f * c
     val title = when (page) {
         SettingsPage.MAIN -> "设置"
         SettingsPage.FEEDBACK -> "反馈与建议"
@@ -498,36 +541,86 @@ private fun SettingsHeader(
         SettingsPage.ABOUT -> "版本、链接和检查更新"
         SettingsPage.SCHEDULE -> "湖北国土资源职业学院"
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (page != SettingsPage.MAIN) {
-            IconButton(onClick = onBack) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(headerHeight)
+            .shadow(
+                elevation = (10f * c).dp,
+                shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                ambientColor = colors.primary.copy(alpha = 0.20f * c),
+                spotColor = colors.primary.copy(alpha = 0.22f * c)
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        colors.surface.copy(alpha = glassAlpha),
+                        colors.background.copy(alpha = glassAlpha * 0.62f)
+                    )
+                )
+            )
+            .padding(horizontal = 26.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (page != SettingsPage.MAIN) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "返回设置",
+                        tint = colors.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    fontSize = titleSize,
+                    lineHeight = titleLine,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                    maxLines = 1
+                )
+                if (subtitleAlpha > 0.02f) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = subtitle,
+                        modifier = Modifier.alpha(subtitleAlpha),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .size(40.dp)
+                    .graphicsLayer {
+                        val scale = 1f - 0.14f * c
+                        scaleX = scale
+                        scaleY = scale
+                    }
+            ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "返回设置",
-                    tint = colors.onSurfaceVariant
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "关闭设置",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(Modifier.width(4.dp))
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
-        }
-        IconButton(onClick = onClose) {
-            Icon(
-                imageVector = Icons.Outlined.Close,
-                contentDescription = "关闭设置",
-                tint = colors.onSurfaceVariant
-            )
-        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(colors.outlineVariant.copy(alpha = 0.55f * c))
+        )
     }
 }
 

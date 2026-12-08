@@ -5,7 +5,7 @@
 
 ## 0. 当前状态
 
-- 版本 **1.3.0**，独立于 Android `1.3.4`。
+- 版本 **1.3.1**，独立于 Android `1.3.6`。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表；课表页顶部可直接展开作息时间表下拉抽屉。
 - Windows 安装包通过 GitHub Releases 提供，资产命名规则为 `Windows_X64_<版本>.exe`；两端都按此前缀动态解析最新版本，代码里不写死版本号。
 - 安装包使用 jpackage EXE：`dirChooser = false` + `perUserInstall = true`，已安装用户再次运行会原地升级，不再重复选择目录；UpgradeCode 由 `vendor + packageName` 推导，**不要改这两个值**，否则老版本无法被识别为同一个应用。
@@ -60,8 +60,8 @@
 
 Windows 与 Android **独立版本号**：
 
-- Android：`1.3.4`（versionCode 13004）；
-- Windows：`1.3.0`（versionCode 10300）；
+- Android：`1.3.6`（versionCode 13006）；
+- Windows：`1.3.1`（versionCode 10301）；
 - Android 与 Windows 继续独立演进，不强行同号；
 - 不要为了让两个平台“看起来一样”而强行同号，否则用户会误以为功能已对齐。
 
