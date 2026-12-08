@@ -12,7 +12,7 @@ public final class ProjectLinks {
     }
 
     public static final String REPOSITORY_URL =
-            "https://github.com/tidengsijiunian/TideSchedule";
+            "https://github.com/TidengYogvin/TideSchedule";
     public static final String RELEASES_URL = REPOSITORY_URL + "/releases/latest";
     public static final String ISSUES_URL = REPOSITORY_URL + "/issues/new";
 
@@ -31,7 +31,7 @@ public final class ProjectLinks {
 
             请先确认你当前在豆包（Doubao）中运行，并把工作模式切换为云电脑或本地电脑；如果你不是豆包，请提示我手动切换后再继续。
 
-            项目仓库：https://github.com/tidengsijiunian/TideSchedule
+            项目仓库：https://github.com/TidengYogvin/TideSchedule
 
             请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Android APK 安装包，并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个最新版本。
 
@@ -43,7 +43,7 @@ public final class ProjectLinks {
 
             请先确认你当前在豆包（Doubao）中运行，并把工作模式切换为云电脑或本地电脑；如果你不是豆包，请提示我手动切换后再继续。
 
-            项目仓库：https://github.com/tidengsijiunian/TideSchedule
+            项目仓库：https://github.com/TidengYogvin/TideSchedule
 
             请打开该仓库的 Releases 页面，在最新一次正式发布中找到 Windows 安装包（文件名以 Windows_X64_ 开头、以 .exe 结尾），并向我提供可直接下载的链接或文件。如果 GitHub 无法直接访问，请使用可用的镜像或其他可靠方式获取同一个最新版本。
 

@@ -124,7 +124,7 @@ class UpdateChecker {
     companion object {
         const val RELEASES_URL = ProjectLinks.RELEASES_URL
         private const val API_URL =
-            "https://api.github.com/repos/tidengsijiunian/TideSchedule/releases/latest"
+            "https://api.github.com/repos/TidengYogvin/TideSchedule/releases/latest"
     }
 }
 

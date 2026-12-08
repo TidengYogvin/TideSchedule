@@ -120,7 +120,7 @@ class WindowsUpdateChecker {
 
     companion object {
         private const val API_URL =
-            "https://api.github.com/repos/tidengsijiunian/TideSchedule/releases/latest"
+            "https://api.github.com/repos/TidengYogvin/TideSchedule/releases/latest"
     }
 }
 

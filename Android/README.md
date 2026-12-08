@@ -7,7 +7,7 @@
 <p align="center">湖北国土资源职业学院 · 安卓课表 App</p>
 
 <p align="center">
-  <a href="https://github.com/tidengsijiunian/TideSchedule/releases/latest">下载 APK</a>
+  <a href="https://github.com/TidengYogvin/TideSchedule/releases/latest">下载 APK</a>
 </p>
 
 ## 简介
@@ -71,7 +71,7 @@ Windows 安装包和 Android APK 在同一个 GitHub Releases 发布页。
 - Gradle Wrapper 9.6.0（仓库已包含）
 
 ```bash
-git clone https://github.com/tidengsijiunian/TideSchedule.git
+git clone https://github.com/TidengYogvin/TideSchedule.git
 cd TideSchedule/Android
 
 # 创建 local.properties，写入自己的 SDK 路径
