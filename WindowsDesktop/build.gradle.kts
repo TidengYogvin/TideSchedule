@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.tideng.schedule"
-version = "1.2.3"
+version = "1.3.0"
 
 kotlin {
     jvmToolchain(21)
@@ -41,7 +41,7 @@ compose.desktop {
             // MSI 需要 WiX，先只配置 EXE；需要 MSI 时再加 TargetFormat.Msi
             targetFormats(TargetFormat.Exe)
             packageName = "TideSchedule"
-            packageVersion = "1.2.3"
+            packageVersion = "1.3.0"
             description = "潮汐课表 Windows 桌面端"
             vendor = "TideSchedule"
             windows {
@@ -56,4 +56,31 @@ compose.desktop {
             }
         }
     }
+}
+
+// 新版安装引导层：jpackage 只负责生成 app-image，Inno Setup 负责安装/升级/卸载体验。
+// 版本号从 Gradle 的 project.version 传入，不在 .iss 中写死。
+val innoSetupCompiler = providers.environmentVariable("INNO_SETUP_COMPILER")
+    .orElse("C:\\Users\\TestUser\\AppData\\Local\\Programs\\Inno Setup 6\\ISCC.exe")
+
+tasks.register<Exec>("packageInno") {
+    group = "compose desktop"
+    description = "Build the Inno Setup installer from the jpackage app-image"
+    dependsOn("createDistributable")
+
+    val compiler = innoSetupCompiler.get()
+    val appImageDir = layout.buildDirectory.dir("compose/binaries/main/app/TideSchedule").get().asFile
+
+    doFirst {
+        check(file(compiler).exists()) {
+            "Inno Setup compiler not found: $compiler (set INNO_SETUP_COMPILER)"
+        }
+    }
+
+    commandLine(
+        compiler,
+        "/DAppVersion=${project.version}",
+        "/DAppImageDir=${appImageDir.absolutePath.replace('\\', '/')}",
+        "installer/TideSchedule.iss"
+    )
 }

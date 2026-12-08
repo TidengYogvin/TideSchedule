@@ -5,7 +5,7 @@
 
 ## 0. 当前状态
 
-- 版本 **1.2.3**，独立于 Android `1.3.3`。
+- 版本 **1.3.0**，独立于 Android `1.3.4`。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表；课表页顶部可直接展开作息时间表下拉抽屉。
 - Windows 安装包通过 GitHub Releases 提供，资产命名规则为 `Windows_X64_<版本>.exe`；两端都按此前缀动态解析最新版本，代码里不写死版本号。
 - 安装包使用 jpackage EXE：`dirChooser = false` + `perUserInstall = true`，已安装用户再次运行会原地升级，不再重复选择目录；UpgradeCode 由 `vendor + packageName` 推导，**不要改这两个值**，否则老版本无法被识别为同一个应用。
@@ -60,8 +60,8 @@
 
 Windows 与 Android **独立版本号**：
 
-- Android：`1.3.3`（versionCode 13003）；
-- Windows：`1.2.3`（versionCode 10203）；
+- Android：`1.3.4`（versionCode 13004）；
+- Windows：`1.3.0`（versionCode 10300）；
 - Android 与 Windows 继续独立演进，不强行同号；
 - 不要为了让两个平台“看起来一样”而强行同号，否则用户会误以为功能已对齐。
 
@@ -83,8 +83,10 @@ cd WindowsDesktop
 ```
 
 - 首次构建会下载 Compose Desktop 依赖，耗时取决于网络。
-- 打包：`./gradlew packageExe` 生成 EXE 安装包，`createDistributable` 生成 app image；MSI 需要 WiX，当前先不配置。
-- 发布资产：把 `build/compose/binaries/main/exe/TideSchedule-<版本>.exe` 复制为 `Windows_X64_<版本>.exe` 再上传；Windows 检查更新按 `Windows_X64_` 前缀 + `.exe` 后缀动态解析版本，Android 端也从最新 Release 资产动态读取版本和下载地址。
+- 打包（推荐）：`./gradlew packageInno -Pcompose.desktop.application.downloadWix=false`。它先用 `createDistributable` 生成 jpackage app-image，再调用 Inno Setup 生成 `build/compose/binaries/main/exe/Windows_X64_<version>.exe`。
+- Inno Setup 6 编译器路径默认是 `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`，可用环境变量 `INNO_SETUP_COMPILER` 覆盖；脚本在 `installer/TideSchedule.iss`，版本号由 Gradle 的 `project.version` 通过 `/DAppVersion` 传入，不写死。
+- 旧的 `./gradlew packageExe` 仍保留为 fallback；它生成 `TideSchedule-<版本>.exe`，但无法实现“旧路径作为默认值 / 路径校验 / 安装前停止旧进程 / Uninstall.exe”等引导层逻辑。
+- 发布资产：Inno 输出文件名已经是 `Windows_X64_<版本>.exe`，直接上传即可；Windows 检查更新按 `Windows_X64_` 前缀 + `.exe` 后缀动态解析版本。
 - 如果 Compose 自动下载 WiX 超时，把 WiX 3.11 解压到 `%USERPROFILE%\.gradle\wix311`，并加 `WIX_PATH` 与 `-Pcompose.desktop.application.downloadWix=false`；本机已按这种方式验证过 app image。
 - 提交前至少跑 `compileKotlin`；涉及 UI 时再本地 `run` 看窗口。
 - 不要 `git commit` / `git push`，除非用户明确要求。
@@ -92,7 +94,8 @@ cd WindowsDesktop
 
 ## 7. 版本与发布
 
-- Windows 安装包已能通过 `packageExe` 生成；正式发布前补代码签名、版本说明和卸载行为。
+- Windows 安装包使用 Inno Setup 引导层，`packageInno` 生成；正式发布前补代码签名、版本说明和干净机器验证。
+- 安装器行为：固定 `AppId` 识别 Inno 旧版；旧 jpackage MSI 通过卸载项稳定 `DisplayName=TideSchedule` + `msiexec` 卸载串识别（不按版本号）；旧安装路径作为默认目录；用户可改路径并做可写校验；安装前停止 `TideSchedule.exe`；跨盘时先静默卸载旧版并清理已知程序目录；用户数据固定在 `%APPDATA%\TideSchedule`，**更新安装始终保留**；卸载时弹窗询问是否同时删除用户数据和课表缓存，默认「否」保留，静默卸载只有传 `/DELETEUSERDATA` 才删除；目标目录生成 `Uninstall.exe` 别名。
 - 发布时把 EXE 作为 GitHub Release 资产上传，Asset 名固定 `Windows_X64_<version>.exe`；Android 的更新页和 Windows 的检查更新都依赖这个文件名。
 - `icons/app-icon.ico` 已从 `../design/app-icon.jpg` 生成，换图标时重新生成。
 - Token / API Key 一律放项目外的本地配置，不写进桌面源码。

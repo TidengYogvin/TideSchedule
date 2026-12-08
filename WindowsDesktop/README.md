@@ -8,10 +8,11 @@
 
 ## 状态
 
-- 当前版本：**1.2.3**，与 Android 端 `1.3.3` 使用独立版本号。
+- 当前版本：**1.3.0**，与 Android 端 `1.3.4` 使用独立版本号。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表；课表页顶部可直接展开作息时间表下拉抽屉。
 - Windows 安装包通过 GitHub Releases 提供，资产命名规则为 `Windows_X64_<版本>.exe`；两端都按此前缀动态解析最新版本。
-- 安装包使用 jpackage EXE，关闭目录选择并采用按用户安装：已安装用户再次运行会原地升级，不再重复选择安装目录。
+- 安装包使用 Inno Setup 引导层：自动检测旧版路径作为默认值，允许修改并校验目录，安装前停止旧进程，跨盘时先卸载旧程序文件，目标目录生成 `Uninstall.exe`，用户数据始终保留在 `%APPDATA%\TideSchedule`。
+- 卸载时会询问是否同时删除用户数据和课表缓存，默认「否」保留；静默卸载只有显式传 `/DELETEUSERDATA` 才删除。更新安装始终保留数据。
 - 尚未实现：安装包代码签名（当前是未签名 EXE）。
 - 桌面端固定 7 列整周，不提供 2 列切换；电脑屏幕足够大，整周视图更直接。
 - Android 是主平台；Windows 先做薄客户端，不追求逐项复刻 Android UI。
@@ -23,7 +24,7 @@
 - JDK 21
 - Gradle Wrapper 9.6.0
 - kotlinx-coroutines-swing 1.10.2、org.json 20240303
-- jpackage + WiX 3.11（EXE 安装包）
+- jpackage（app-image）+ Inno Setup 6（安装引导层）
 
 ## 运行
 
@@ -37,11 +38,11 @@ cd TideSchedule/WindowsDesktop
 ## 打包
 
 ```bash
-./gradlew packageExe
+./gradlew packageInno -Pcompose.desktop.application.downloadWix=false
 ./gradlew createDistributable
 ```
 
-产物在 `build/compose/binaries/` 下。`packageExe` 生成 `build/compose/binaries/main/exe/TideSchedule-<版本>.exe`；上传 GitHub Release 前复制并重命名为 `Windows_X64_<版本>.exe`。当前只配置 EXE；MSI 需要 WiX Toolset，等需要时再在 `build.gradle.kts` 里加 `TargetFormat.Msi`。正式发布前再补安装包签名和版本说明。Windows 图标在 `icons/app-icon.ico`，由共享的 `../design/app-icon.jpg` 生成；换图标时重新生成即可。
+产物在 `build/compose/binaries/` 下。`packageInno` 先用 `createDistributable` 生成 app-image，再由 Inno Setup 生成 `build/compose/binaries/main/exe/Windows_X64_<版本>.exe`，可直接上传 GitHub Release。Inno 编译器默认在 `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`，可用 `INNO_SETUP_COMPILER` 环境变量覆盖；安装脚本在 `installer/TideSchedule.iss`，版本由 Gradle 的 `project.version` 传入。旧的 `packageExe` 仍保留为 fallback，但不再承载升级/路径/卸载引导逻辑。Windows 图标在 `icons/app-icon.ico`，由共享的 `../design/app-icon.jpg` 生成；换图标时重新生成即可。
 
 如果 Compose 自动下载 WiX 超时，可以把 WiX 3.11 解压到 `%USERPROFILE%\.gradle\wix311`，然后本地构建：
 
