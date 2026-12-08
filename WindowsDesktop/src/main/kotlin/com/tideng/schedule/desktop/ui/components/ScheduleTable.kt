@@ -42,27 +42,24 @@ fun ScheduleTable(modifier: Modifier = Modifier) {
             now = LocalTime.now()
         }
     }
-    val currentRow = SchoolSchedule.ROWS.firstOrNull { row ->
-        val range = parseTimeRange(row.time) ?: return@firstOrNull false
-        !now.isBefore(range.first) && now.isBefore(range.second)
-    }
+    val highlightedRow = highlightedRowAt(now)
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         for (row in SchoolSchedule.ROWS) {
-            val isCurrent = row === currentRow
+            val isHighlighted = row === highlightedRow
             val shape = MaterialTheme.shapes.small
             val background = when {
-                isCurrent -> colors.primaryContainer.copy(alpha = 0.82f)
+                isHighlighted -> colors.primaryContainer.copy(alpha = 0.82f)
                 row.kind == SchoolSchedule.Kind.BREAK -> Color.Transparent
                 row.kind == SchoolSchedule.Kind.PREP || row.kind == SchoolSchedule.Kind.CURFEW ->
                     colors.surfaceVariant.copy(alpha = 0.45f)
                 else -> Color.Transparent
             }
-            val timeColor = if (isCurrent) colors.onPrimaryContainer else colors.onSurfaceVariant
-            val labelColor = if (isCurrent) {
+            val timeColor = if (isHighlighted) colors.onPrimaryContainer else colors.onSurfaceVariant
+            val labelColor = if (isHighlighted) {
                 colors.onPrimaryContainer
             } else {
                 when (row.kind) {
@@ -74,7 +71,7 @@ fun ScheduleTable(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(
-                        if (isCurrent) {
+                        if (isHighlighted) {
                             Modifier.shadow(
                                 elevation = 6.dp,
                                 shape = shape,
@@ -87,7 +84,7 @@ fun ScheduleTable(modifier: Modifier = Modifier) {
                     )
                     .background(background, shape)
                     .then(
-                        if (isCurrent) {
+                        if (isHighlighted) {
                             Modifier.border(
                                 width = 1.5.dp,
                                 brush = Brush.verticalGradient(
@@ -150,4 +147,21 @@ private fun parseTimeRange(text: String): Pair<LocalTime, LocalTime>? {
     } catch (_: Exception) {
         null
     }
+}
+
+private fun highlightedRowAt(now: LocalTime): SchoolSchedule.Row? {
+    var next: SchoolSchedule.Row? = null
+    var nextStart: LocalTime? = null
+    for (row in SchoolSchedule.ROWS) {
+        if (row.kind != SchoolSchedule.Kind.CLASS) continue
+        val range = parseTimeRange(row.time) ?: continue
+        val start = range.first
+        val end = range.second
+        if (!now.isBefore(start) && now.isBefore(end)) return row
+        if (now.isBefore(start) && (nextStart == null || start.isBefore(nextStart))) {
+            next = row
+            nextStart = start
+        }
+    }
+    return next
 }

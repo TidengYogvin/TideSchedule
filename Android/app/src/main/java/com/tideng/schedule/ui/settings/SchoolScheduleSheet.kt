@@ -3,6 +3,7 @@
 package com.tideng.schedule.ui.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -33,6 +39,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tideng.schedule.core.SchoolSchedule
+import java.time.LocalTime
+import kotlinx.coroutines.delay
 
 @Composable
 fun SchoolScheduleSheet(onDismiss: () -> Unit) {
@@ -40,6 +48,14 @@ fun SchoolScheduleSheet(onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.5f
     val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    var now by remember { mutableStateOf(LocalTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            now = LocalTime.now()
+        }
+    }
+    val highlightedRow = highlightedRowAt(now)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -95,7 +111,7 @@ fun SchoolScheduleSheet(onDismiss: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     SchoolSchedule.ROWS.forEach { row ->
-                        ScheduleItem(row)
+                        ScheduleItem(row = row, highlighted = row === highlightedRow)
                     }
                 }
 
@@ -118,29 +134,59 @@ fun SchoolScheduleSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ScheduleItem(row: SchoolSchedule.Row) {
-    val background = when (row.kind) {
-        SchoolSchedule.Kind.BREAK -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-        SchoolSchedule.Kind.PREP, SchoolSchedule.Kind.CURFEW ->
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-        SchoolSchedule.Kind.CLASS -> Color.Transparent
+private fun ScheduleItem(row: SchoolSchedule.Row, highlighted: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    val background = when {
+        highlighted -> colors.primaryContainer.copy(alpha = 0.82f)
+        row.kind == SchoolSchedule.Kind.BREAK -> Color.Transparent
+        row.kind == SchoolSchedule.Kind.PREP || row.kind == SchoolSchedule.Kind.CURFEW ->
+            colors.surfaceVariant.copy(alpha = 0.45f)
+        else -> Color.Transparent
     }
-    val timeColor = when (row.kind) {
-        SchoolSchedule.Kind.CLASS -> MaterialTheme.colorScheme.onSurfaceVariant
-        SchoolSchedule.Kind.BREAK -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val labelColor = when (row.kind) {
-        SchoolSchedule.Kind.CLASS -> MaterialTheme.colorScheme.onSurface
-        SchoolSchedule.Kind.BREAK -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val timeColor = if (highlighted) colors.onPrimaryContainer else colors.onSurfaceVariant
+    val labelColor = if (highlighted) {
+        colors.onPrimaryContainer
+    } else {
+        when (row.kind) {
+            SchoolSchedule.Kind.CLASS, SchoolSchedule.Kind.BREAK -> colors.onSurface
+            else -> colors.onSurfaceVariant
+        }
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .then(
+                if (highlighted) {
+                    Modifier.shadow(
+                        elevation = 6.dp,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.35f),
+                        spotColor = colors.primary.copy(alpha = 0.35f)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
             .background(background)
+            .then(
+                if (highlighted) {
+                    Modifier.border(
+                        width = 1.5.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.95f),
+                                colors.primary.copy(alpha = 0.70f)
+                            )
+                        ),
+                        shape = shape
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -161,4 +207,33 @@ private fun ScheduleItem(row: SchoolSchedule.Row) {
             color = labelColor
         )
     }
+}
+
+private fun parseTimeRange(text: String): Pair<LocalTime, LocalTime>? {
+    val parts = text.split('–')
+    if (parts.size != 2) return null
+    return try {
+        val start = LocalTime.parse(parts[0].trim())
+        val end = LocalTime.parse(parts[1].trim())
+        start to end
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun highlightedRowAt(now: LocalTime): SchoolSchedule.Row? {
+    var next: SchoolSchedule.Row? = null
+    var nextStart: LocalTime? = null
+    for (row in SchoolSchedule.ROWS) {
+        if (row.kind != SchoolSchedule.Kind.CLASS) continue
+        val range = parseTimeRange(row.time) ?: continue
+        val start = range.first
+        val end = range.second
+        if (!now.isBefore(start) && now.isBefore(end)) return row
+        if (now.isBefore(start) && (nextStart == null || start.isBefore(nextStart))) {
+            next = row
+            nextStart = start
+        }
+    }
+    return next
 }

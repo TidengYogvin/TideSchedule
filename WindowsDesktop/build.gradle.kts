@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.tideng.schedule"
-version = "1.2.2"
+version = "1.2.3"
 
 kotlin {
     jvmToolchain(21)
@@ -41,7 +41,7 @@ compose.desktop {
             // MSI 需要 WiX，先只配置 EXE；需要 MSI 时再加 TargetFormat.Msi
             targetFormats(TargetFormat.Exe)
             packageName = "TideSchedule"
-            packageVersion = "1.2.2"
+            packageVersion = "1.2.3"
             description = "潮汐课表 Windows 桌面端"
             vendor = "TideSchedule"
             windows {
