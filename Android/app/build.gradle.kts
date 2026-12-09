@@ -23,8 +23,8 @@ android {
         applicationId = "com.tideng.schedule"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13006
-        versionName = "1.3.6"
+        versionCode = 20000
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

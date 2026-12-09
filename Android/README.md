@@ -16,7 +16,7 @@
 
 - 中文名：潮汐
 - 英文名：TideSchedule
-- 当前版本：**1.3.6**（versionCode 13006）
+- 当前版本：**2.0.0**（versionCode 20000）
 
 ## 功能
 

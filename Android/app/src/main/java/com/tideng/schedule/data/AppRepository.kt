@@ -1,13 +1,24 @@
 package com.tideng.schedule.data
 
 import android.content.Context
+import android.util.Log
 import com.tideng.schedule.core.AicClient
 import com.tideng.schedule.core.CookieJar
 import com.tideng.schedule.core.TimetablePage
 import com.tideng.schedule.core.model.Timetable
 import java.io.IOException
+import kotlin.random.Random
 
 class LoginException(message: String) : IOException(message)
+
+/**
+ * 一轮学期预抓的结果：能一眼看出成功/失败了哪些周。
+ */
+data class PrefetchResult(
+    val succeeded: List<String>,
+    val failed: List<String>,
+    val cancelled: Boolean
+)
 
 /**
  * 把 core 的同步网络调用、会话持久化、账号和按周缓存串起来。
@@ -123,14 +134,18 @@ class AppRepository(context: Context) {
     /**
      * 静默补齐整个学期：当前周 → 前一周 → 后一周 → 之后所有周 → 之前所有周。
      * 已缓存的周跳过；每次只发一个请求，并与手动切周互斥。
+     * 请求之间随机等待 1.5–3 秒，避免连续高频访问被学校服务器判定为异常；
+     * 单周失败只记录并继续，不打断整轮。
      * 完成后切回学校当前周，避免学校会话停在第 1 周影响下次默认周。
      */
     fun prefetchSemester(
         accountId: String,
         currentWeek: String,
         shouldContinue: () -> Boolean
-    ) {
-        if (currentWeek.isBlank()) return
+    ): PrefetchResult {
+        if (currentWeek.isBlank()) {
+            return PrefetchResult(emptyList(), emptyList(), cancelled = true)
+        }
 
         val generation = synchronized(timetableLock) { sessionGeneration }
         val order = synchronized(timetableLock) {
@@ -140,24 +155,61 @@ class AppRepository(context: Context) {
             prefetchWeekOrder(currentWeek, options.map { it.value })
         }
 
-        var fetchedAny = false
+        val succeeded = ArrayList<String>()
+        val failed = ArrayList<String>()
+        var cancelled = false
+
         try {
             for (week in order) {
-                if (!shouldContinue()) return
-                var fetched = false
-                synchronized(timetableLock) {
-                    if (generation != sessionGeneration || currentAccountId != accountId) return
-                    if (cached?.weeks?.containsKey(week) == true) return@synchronized
-                    switchWeek(week)
-                    fetched = true
+                if (!shouldContinue()) {
+                    cancelled = true
+                    break
                 }
-                if (fetched) {
-                    fetchedAny = true
-                    Thread.sleep(PREFETCH_INTERVAL_MS)
+
+                val step = try {
+                    synchronized(timetableLock) {
+                        when {
+                            generation != sessionGeneration || currentAccountId != accountId ->
+                                PrefetchStep.STOP
+                            cached?.weeks?.containsKey(week) == true -> PrefetchStep.CACHED
+                            else -> {
+                                switchWeek(week)
+                                PrefetchStep.FETCHED
+                            }
+                        }
+                    }
+                } catch (e: AicClient.SessionExpiredException) {
+                    // 会话已经过期，继续抓只会全部失败，整轮停下
+                    failed.add(week)
+                    cancelled = true
+                    Log.w(TAG, "预抓第 $week 周时会话过期，停止本轮", e)
+                    break
+                } catch (e: Exception) {
+                    failed.add(week)
+                    Log.w(TAG, "预抓第 $week 周失败，跳过继续", e)
+                    // 失败请求也占一次访问，同样等一轮再请求下一周
+                    val delayMs = prefetchDelayMs()
+                    Log.i(TAG, "预抓第 $week 周失败，${delayMs}ms 后继续下一周")
+                    Thread.sleep(delayMs)
+                    continue
+                }
+
+                when (step) {
+                    PrefetchStep.STOP -> {
+                        cancelled = true
+                        break
+                    }
+                    PrefetchStep.CACHED -> Unit
+                    PrefetchStep.FETCHED -> {
+                        succeeded.add(week)
+                        val delayMs = prefetchDelayMs()
+                        Log.i(TAG, "预抓第 $week 周完成，${delayMs}ms 后继续下一周")
+                        Thread.sleep(delayMs)
+                    }
                 }
             }
         } finally {
-            if (fetchedAny && shouldContinue()) {
+            if (succeeded.isNotEmpty() && shouldContinue()) {
                 synchronized(timetableLock) {
                     if (generation == sessionGeneration && currentAccountId == accountId) {
                         runCatching { switchWeek(currentWeek) }
@@ -165,6 +217,13 @@ class AppRepository(context: Context) {
                 }
             }
         }
+
+        Log.i(
+            TAG,
+            "学期预抓结束：成功 ${succeeded.size} 周 $succeeded，" +
+                "失败 ${failed.size} 周 $failed，提前中止=$cancelled"
+        )
+        return PrefetchResult(succeeded, failed, cancelled)
     }
 
     /** 只清当前账号的本地课表，不动登录状态 */
@@ -249,6 +308,17 @@ class AppRepository(context: Context) {
     }
 
     private companion object {
-        const val PREFETCH_INTERVAL_MS = 200L
+        const val TAG = "Tide"
     }
 }
+
+/** 两次预抓请求之间的等待：基准 1.5–2 秒 + 0–1 秒抖动，每轮重新取值。 */
+internal fun prefetchDelayMs(random: Random = Random.Default): Long =
+    random.nextLong(PREFETCH_INTERVAL_MIN_MS, PREFETCH_INTERVAL_MAX_MS + 1) +
+        random.nextLong(0L, PREFETCH_JITTER_MS + 1)
+
+private const val PREFETCH_INTERVAL_MIN_MS = 1500L
+private const val PREFETCH_INTERVAL_MAX_MS = 2000L
+private const val PREFETCH_JITTER_MS = 1000L
+
+private enum class PrefetchStep { FETCHED, CACHED, STOP }
