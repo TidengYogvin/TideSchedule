@@ -7,11 +7,11 @@
 
 ## 0. 当前状态
 
-- 当前版本 **2.0.0**（versionCode 20000），release 签名配置在 `local.properties` 的 `TIDE_*` 字段里，签名文件在仓库外。
+- 当前版本 **2.1.0**（versionCode 20100），release 签名配置在 `local.properties` 的 `TIDE_*` 字段里，签名文件在仓库外。
 - 共享 `core/` 现有协议类：`Http`、`CookieJar`、`RsaUtil`、`AicClient`、`TimetableParser`、`TimetablePage`；模型 `Course`、`Timetable`；跨端常量 `ProjectLinks`、`SchoolSchedule`、`TimetableTerms`。位于 `../shared/src/main/java/com/tideng/schedule/core/`。
 - `MainActivity.kt` 已替换 Java 占位界面，单 Activity + Compose；旧的 Java 界面和 `activity_main.xml` 已移出源码。
 - `app/build.gradle.kts` 已切到 Kotlin + Compose（AGP 9 内置 Kotlin 2.2.10，Compose BOM 2025.12.01），`viewBinding` 已移除，已开启 `buildConfig` 以读取版本号。
-- 当前阶段：2.0.0 安全修复完成（学期预抓请求改为每轮 1.5–3 秒随机间隔，单周失败记录后继续，不再中断整轮）。1.3.6 的 5 列视图、周次卡片压缩和更新日志手风琴已完成；1.1.0 的登录、切周、缓存、主题、作息表、更新面板和关于页已在 MuMu 真账号会话下实测；1.2.2 新增 Android / Windows 平台切换、Windows 安装包下载和 Windows 豆包提示词，解析器与更新检查单测通过。真实登录后的账号自动记录和软键盘遮挡仍需用户真机确认。
+- 当前阶段：2.1.0 整段高亮完成（同一天、同一半天内节次连续且课程名相同的课合并为一段，取第一个下课时间晚于现在的段，每 30 秒重算）。2.0.0 安全修复（学期预抓请求改为每轮 1.5–3 秒随机间隔，单周失败记录后继续）已完成；1.3.6 的 5 列视图、周次卡片压缩和更新日志手风琴已完成；1.1.0 的登录、切周、缓存、主题、作息表、更新面板和关于页已在 MuMu 真账号会话下实测；1.2.2 新增 Android / Windows 平台切换、Windows 安装包下载和 Windows 豆包提示词，解析器与更新检查单测通过。真实登录后的账号自动记录和软键盘遮挡仍需用户真机确认。
 - 应用图标已接入：`../design/app-icon.jpg` → mipmap + adaptive icon；登录页、加载态和关于页使用 `BrandMark`（`drawable-nodpi/app_icon_ui.png`），旧矢量波浪 `WaveMark` 已删除。
 - 前端支持浅色 / 深色 / 跟随系统（默认跟随系统）和液态玻璃（默认开启）；课表网格按 1-2 / 3-4 / 5-6 / 7-8 / 9-10 五个节次格排，空白格和课程块同高；今日列有浅色高亮。
 - 课表顶部有 2 列 / 5 列 / 7 列切换，偏好存 `SettingsStore`；开关是周次卡片内可点击 / 拖动的胶囊，指示块用 `spring(dampingRatio ≈ 0.55, stiffness ≈ 300)` 滑动，带轻微回弹，不能有底部阴影。2 列保持 112dp 列宽和横向滚动，保留完整老师 / 教室信息；5 列严格按「可用宽度 / 5」等分，7 列严格按「可用宽度 / 7」等分，**不要设最小列宽**，否则会出现 5 列只显示 4 列、7 列只显示 5 列的问题。5 列课程块显示课名（13sp）、老师（11sp）、四位教室号（10sp，带「室」）；7 列显示课名（12sp，最多 3 行）、老师（11sp）、纯数字教室号（10sp，不带「室」）以节省宽度。周六、周日日期也必须显示。

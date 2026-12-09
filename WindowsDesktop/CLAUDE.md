@@ -5,7 +5,7 @@
 
 ## 0. 当前状态
 
-- 版本 **2.0.0**，与 Android 2.0.0 同步（安全修复版）。
+- 版本 **2.1.0**，与 Android 2.1.0 同步。
 - 已实现：登录 + 手动验证码、7 列整周课表、周次切换、课程详情、本地账号 / 会话 / 按周课表缓存、整学期静默缓存、深浅色与高级液态玻璃、设置、反馈、关于、检查更新和作息时间表；课表页顶部可直接展开作息时间表下拉抽屉。
 - Windows 安装包通过 GitHub Releases 提供，资产命名规则为 `Windows_X64_<版本>.exe`；两端都按此前缀动态解析最新版本，代码里不写死版本号。
 - 安装包使用 jpackage EXE：`dirChooser = false` + `perUserInstall = true`，已安装用户再次运行会原地升级，不再重复选择目录；UpgradeCode 由 `vendor + packageName` 推导，**不要改这两个值**，否则老版本无法被识别为同一个应用。
@@ -58,10 +58,10 @@
 
 ## 4. 版本号
 
-Windows 与 Android 通常**独立版本号**，2.0.0 因安全修复两端同步：
+Windows 与 Android 通常**独立版本号**，2.1.0 为两端同步的视觉升级版：
 
-- Android：`2.0.0`（versionCode 20000）；
-- Windows：`2.0.0`（versionCode 20000）；
+- Android：`2.1.0`（versionCode 20100）；
+- Windows：`2.1.0`（versionCode 20100）；
 - 之后仍可各自独立演进，不强行长期同号，避免用户误以为功能已对齐。
 
 ## 5. 维护 / Token 成本

@@ -66,14 +66,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tideng.schedule.core.ScheduleHighlight
 import com.tideng.schedule.core.model.Course
 import com.tideng.schedule.core.model.Timetable
 import com.tideng.schedule.desktop.BuildInfo
@@ -85,7 +88,9 @@ import com.tideng.schedule.desktop.ui.components.GlassSurface
 import com.tideng.schedule.desktop.ui.components.NoticeBanner
 import com.tideng.schedule.desktop.ui.components.ScheduleTable
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 
 @Composable
 fun TimetableScreen(
@@ -101,10 +106,23 @@ fun TimetableScreen(
 ) {
     var selectedCourse by remember { mutableStateOf<Course?>(null) }
     var showSchedule by remember { mutableStateOf(false) }
+
+    // 每 30 秒重算一次，保证下课那一刻能及时换段，跨天/跨零点也能正确重算
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            now = LocalDateTime.now()
+        }
+    }
+
     val timetable = state.timetable
-    val today = remember { LocalDate.now() }
+    val today = now.toLocalDate()
     val weekStart = remember(timetable) { timetable?.let { weekStartDate(it) } }
     val weekRelation = remember(weekStart, today) { relationOf(weekStart, today) }
+    val highlightedSegment = remember(timetable, weekStart, now) {
+        timetable?.let { ScheduleHighlight.highlightedSegment(it, weekStart, now) }
+    }
     val weekText = timetable?.weekText().orEmpty().ifBlank {
         weekLabel(state.weekOptions, state.selectedWeek)
     }
@@ -236,6 +254,7 @@ fun TimetableScreen(
                                     timetable = timetable,
                                     weekStart = weekStart,
                                     today = today,
+                                    highlightedSegment = highlightedSegment,
                                     onCourseClick = { selectedCourse = it }
                                 )
                             }
@@ -739,6 +758,7 @@ private fun TimetableGrid(
     timetable: Timetable,
     weekStart: LocalDate?,
     today: LocalDate,
+    highlightedSegment: ScheduleHighlight.Segment?,
     onCourseClick: (Course) -> Unit
 ) {
     val headerHeight = 52.dp
@@ -805,6 +825,7 @@ private fun TimetableGrid(
                             isToday = highlightToday && day == today.dayOfWeek.value,
                             dense = dense,
                             shortRoom = true,
+                            highlightedSegment = highlightedSegment,
                             onCourseClick = onCourseClick
                         )
                     }
@@ -913,6 +934,7 @@ private fun DayColumn(
     isToday: Boolean,
     dense: Boolean,
     shortRoom: Boolean,
+    highlightedSegment: ScheduleHighlight.Segment?,
     onCourseClick: (Course) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
@@ -972,6 +994,7 @@ private fun DayColumn(
                     compact = height < 110.dp,
                     dense = dense,
                     shortRoom = shortRoom,
+                    isHighlighted = highlightedSegment?.contains(course) == true,
                     onClick = { onCourseClick(course) }
                 )
             }
@@ -985,38 +1008,98 @@ private fun CourseBlock(
     compact: Boolean,
     dense: Boolean,
     shortRoom: Boolean,
+    isHighlighted: Boolean,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val corner = if (dense) 8.dp else 12.dp
+    val shape = RoundedCornerShape(corner)
+    val dark = colors.background.luminance() < 0.5f
+    val contentColor = colors.onPrimaryContainer
+    val highlightFill = if (dark) {
+        Brush.verticalGradient(
+            listOf(
+                colors.primary.copy(alpha = 0.32f),
+                colors.primary.copy(alpha = 0.18f),
+                colors.primaryContainer.copy(alpha = 0.90f)
+            )
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(
+                Color(0xFFE3F2FF).copy(alpha = 0.98f),
+                Color(0xFFC2E0FF).copy(alpha = 0.95f),
+                Color(0xFFA3CDF5).copy(alpha = 0.92f)
+            )
+        )
+    }
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxSize(),
-        shape = RoundedCornerShape(corner),
-        color = colors.primaryContainer,
-        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.20f))
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (isHighlighted) {
+                    Modifier.shadow(
+                        elevation = 12.dp,
+                        shape = shape,
+                        ambientColor = colors.primary.copy(alpha = 0.32f),
+                        spotColor = colors.primary.copy(alpha = 0.36f)
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+        shape = shape,
+        color = if (isHighlighted) Color.Transparent else colors.primaryContainer,
+        border = if (isHighlighted) {
+            BorderStroke(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        colors.primary.copy(alpha = 0.70f),
+                        colors.secondary.copy(alpha = 0.45f)
+                    )
+                )
+            )
+        } else {
+            BorderStroke(1.dp, colors.primary.copy(alpha = 0.20f))
+        }
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (dense) 0.12f else 0.16f),
-                            Color.Transparent,
-                            colors.primary.copy(alpha = 0.05f)
+                    if (isHighlighted) {
+                        highlightFill
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (dense) 0.12f else 0.16f),
+                                Color.Transparent,
+                                colors.primary.copy(alpha = 0.05f)
+                            )
                         )
-                    )
+                    }
                 )
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .width(if (dense) 2.dp else 3.dp)
+                        .width(
+                            if (isHighlighted) {
+                                if (dense) 4.dp else 5.dp
+                            } else {
+                                if (dense) 2.dp else 3.dp
+                            }
+                        )
                         .fillMaxHeight()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(colors.secondary, colors.primary)
+                                if (isHighlighted) {
+                                    listOf(colors.primary, colors.secondary)
+                                } else {
+                                    listOf(colors.secondary, colors.primary)
+                                }
                             )
                         )
                 )
@@ -1045,7 +1128,7 @@ private fun CourseBlock(
                     Text(
                         text = courseName(course),
                         style = titleStyle,
-                        color = colors.onPrimaryContainer,
+                        color = contentColor,
                         maxLines = titleMaxLines,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1061,7 +1144,7 @@ private fun CourseBlock(
                             } else {
                                 MaterialTheme.typography.labelSmall
                             },
-                            color = colors.onPrimaryContainer.copy(alpha = 0.80f),
+                            color = contentColor.copy(alpha = 0.80f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1076,7 +1159,7 @@ private fun CourseBlock(
                                     fontSize = if (dense) 7.sp else 9.sp,
                                     lineHeight = if (dense) 9.sp else 11.sp
                                 ),
-                                color = colors.onPrimaryContainer.copy(alpha = 0.70f),
+                                color = contentColor.copy(alpha = 0.70f),
                                 maxLines = if (dense) 2 else 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1086,7 +1169,7 @@ private fun CourseBlock(
                         Text(
                             text = splitRoomForBlock(course.room),
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.onPrimaryContainer.copy(alpha = 0.72f),
+                            color = contentColor.copy(alpha = 0.72f),
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
